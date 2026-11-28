@@ -90,3 +90,22 @@ describe('formToBeam: row-level errors', () => {
     expect(r.beam.loads[0].value.toLatex()).toBe('-\\frac{3}{2}ql');
   });
 });
+
+describe('formToBeam: automatic letters left to right', () => {
+  const ex1 = (extra: Row[]): Form => ({
+    length: '4l', originFromLeft: 'l',
+    rows: [{ id: 1, kind: 'pin', name: 'B', s: '0' }, { id: 2, kind: 'roller', name: 'C', s: '2l' }, { id: 3, kind: 'force', s: '-l', coef: '1', sym: 'F', dir: 270 }, ...extra],
+  });
+  it('names an unnamed roller at the right end D (points A, B, C, D from the left)', () => {
+    const r = formToBeam(ex1([{ id: 4, kind: 'roller', name: '', s: '3l' }]));
+    expect(r.ok && r.beam.constraints.map((c) => c.name)).toEqual(['B', 'C', 'D']);
+  });
+  it('letters every unnamed constraint by position', () => {
+    const r = formToBeam({ length: '2l', originFromLeft: '0', rows: [{ id: 1, kind: 'roller', name: '', s: '2l' }, { id: 2, kind: 'fixed', name: '', s: '0' }, { id: 3, kind: 'hinge', s: 'l' }] });
+    expect(r.ok && r.beam.constraints.map((c) => c.name)).toEqual(['C', 'A']);
+  });
+  it('keeps names you typed and avoids reusing them', () => {
+    const r = formToBeam({ length: '2l', originFromLeft: '0', rows: [{ id: 1, kind: 'pin', name: 'B', s: '0' }, { id: 2, kind: 'roller', name: '', s: 'l' }] });
+    expect(r.ok && r.beam.constraints.map((c) => c.name)).toEqual(['B', 'C']);
+  });
+});

@@ -41,7 +41,7 @@ export function shifted(ref: Scalar): string {
 }
 
 export const piecewiseEq = (name: string, pw: Piecewise) =>
-  pw.pieces.length === 1 ? `${name}(s) = ${pw.pieces[0].poly.toLatex()}` : `${name}(s) = ${pw.toLatex()}`;
+  pw.pieces.length === 1 ? `${name}(s) = ${pw.pieces[0].poly.toLatexFactored()}` : `${name}(s) = ${pw.toLatex(true)}`;
 
 export function constraintLatex(beam: Beam): string {
   return beam.constraints.map((c) => {

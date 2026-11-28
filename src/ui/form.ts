@@ -91,7 +91,7 @@ export function formToBeam(form: Form): FormResult {
     if (!at) continue;
 
     if (r.kind === 'fixed' || r.kind === 'pin' || r.kind === 'roller') {
-      const c: Constraint = { kind: r.kind, name: r.name?.trim() || '?', at };
+      const c: Constraint = { kind: r.kind, name: r.name?.trim() ?? '', at };
       const imp: Imposed = {};
       let bad = false;
       for (const k of ['u', 'w', 'phi'] as const) {
@@ -121,5 +121,31 @@ export function formToBeam(form: Form): FormResult {
       else beam.loads.push({ kind: 'dcouple', from: at, to, value });
     }
   }
+  if (!errors.length) autoLetters(beam);
   return errors.length ? { ok: false, errors } : { ok: true, beam };
+}
+
+const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+/** Letters for points left to right (A, B, C … as on the professor's sheets), skipping letters already taken. */
+export function positionalLetter(index: number, taken: Set<string>): string {
+  for (let i = index; i < ALPHA.length; i++) if (!taken.has(ALPHA[i])) return ALPHA[i];
+  for (const c of ALPHA) if (!taken.has(c)) return c;
+  return '?';
+}
+
+/** Unnamed constraints get the letter of their position among all points of the beam. */
+function autoLetters(beam: Beam) {
+  const xs: number[] = [beam.from.evaluate(), beam.to.evaluate()];
+  for (const c of beam.constraints) xs.push(c.at.evaluate());
+  for (const h of beam.hinges) xs.push(h.at.evaluate());
+  for (const l of beam.loads) if (l.kind === 'force' || l.kind === 'couple') xs.push(l.at.evaluate()); else xs.push(l.from.evaluate(), l.to.evaluate());
+  const pts = [...new Set(xs.map((x) => Math.round(x * 1e9) / 1e9))].sort((p, q) => p - q);
+  const taken = new Set(beam.constraints.map((c) => c.name).filter(Boolean));
+  for (const c of [...beam.constraints].sort((p, q) => p.at.evaluate() - q.at.evaluate())) {
+    if (c.name) continue;
+    const idx = pts.indexOf(Math.round(c.at.evaluate() * 1e9) / 1e9);
+    c.name = positionalLetter(idx, taken);
+    taken.add(c.name);
+  }
 }

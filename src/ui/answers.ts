@@ -3,17 +3,23 @@ import type { Scalar } from '../algebra';
 import { REACTIONS, type Beam } from '../beam';
 import { unknownLatex } from '../mechanics';
 import type { Results } from '../methods';
+import { positionalLetter } from './form';
 
 export interface Answer { key: string; latex: string }
 
 const EPS = 1e-9;
 const near = (a: Scalar, b: Scalar) => Math.abs(a.evaluate() - b.evaluate()) < EPS;
 
-/** Constraint names where present; other points get the free letters in order (A, B, … as on the sheets). */
+/** Constraint names where present; other points get the letter of their position (A, B, … from the left), if free. */
 export function pointNames(beam: Beam, points: Scalar[]): string[] {
-  const used = new Set(beam.constraints.map((c) => c.name));
-  const free = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter((c) => !used.has(c));
-  return points.map((p) => beam.constraints.find((c) => near(c.at, p))?.name ?? free.shift() ?? '?');
+  const taken = new Set(beam.constraints.map((c) => c.name));
+  return points.map((p, i) => {
+    const named = beam.constraints.find((c) => near(c.at, p))?.name;
+    if (named) return named;
+    const letter = positionalLetter(i, taken);
+    taken.add(letter);
+    return letter;
+  });
 }
 
 export function answers(beam: Beam, r: Results): Answer[] {
@@ -57,5 +63,14 @@ export function answers(beam: Beam, r: Results): Answer[] {
   const max = cands.reduce((p, c) => (c.v > p.v + EPS ? c : p));
   if (max.v > EPS) out.push({ key: 'Mmax', latex: `M_{\\max} = ${max.tex}\\ (s = ${max.at})` });
   if (min.v < -EPS) out.push({ key: 'Mmin', latex: `M_{\\min} = ${min.tex}\\ (s = ${min.at})` });
+  const split = r.notable.filter((n) => n.label === 'M extreme (depends on ratios)');
+  split.forEach((n, i) =>
+    out.push({
+      key: `Msplit:${i}`,
+      latex: `\\text{if } ${n.cells.from} < s^* = ${n.cells.at} < ${n.cells.to}:\\ M_{\\text{extr}} = ${n.cells.M};\\ \\text{otherwise the extreme is at an end of the segment}`,
+    }),
+  );
+  if (split.length)
+    out.push({ key: 'hint', latex: '\\text{Tip: write the loads with a common symbol (e.g. } m = \\tfrac{1}{4}ql^2\\text{) to get a single exam-style answer.}' });
   return out;
 }

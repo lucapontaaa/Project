@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { beamFromCatalogue } from '../beam';
-import { solveMethodA } from '../methods';
+import { solveMethodA, solveMethodC } from '../methods';
 import { answers, pointNames } from './answers';
 
 const catalogue = JSON.parse(readFileSync(new URL('../../test-cases/beams.json', import.meta.url), 'utf8'));
@@ -53,5 +53,35 @@ describe('answers: special points', () => {
     const tex = answers(beam, results).map((a) => a.latex);
     expect(tex).toContain('w_{C} = w(\\frac{1}{2}l) = -\\frac{1}{48}\\frac{Fl^{3}}{EI}');
     expect(tex).toContain('M_{\\max} = \\frac{1}{4}Fl\\ (s = \\frac{1}{2}l)');
+  });
+});
+
+describe('answers: letters left to right', () => {
+  it('letters unnamed points by their position when the letter is free', () => {
+    const beam = beamFromCatalogue({ from: '-l', to: '3*l', items: [
+      { kind: 'pin', name: 'B', at: '0' }, { kind: 'roller', name: 'C', at: '2*l' }, { kind: 'roller', name: 'D', at: '3*l' }, { kind: 'force', at: '-l', value: 'F', dir: 270 }] });
+    const r = solveMethodC(beam);
+    if (!r.ok) throw new Error(r.reason);
+    expect(pointNames(beam, r.results.points)).toEqual(['A', 'B', 'C', 'D']);
+  });
+});
+
+describe('answers: values that depend on ratios of independent symbols', () => {
+  const beam = beamFromCatalogue({ from: '0', to: 'l', items: [
+    { kind: 'pin', name: 'A', at: '0' }, { kind: 'roller', name: 'B', at: 'l' },
+    { kind: 'dforce', from: '0', to: 'l', value: 'q', dir: 270 }, { kind: 'couple', at: 'l', value: 'm' }] });
+  const r = solveMethodA(beam);
+  if (!r.ok) throw new Error(r.reason);
+  const tex = answers(beam, r.results).map((a) => a.latex);
+
+  it('splits the cases for the M extreme', () => {
+    const split = tex.find((t) => t.startsWith('\\text{if }'));
+    expect(split).toBeDefined();
+    expect(split).toContain('s^* = \\frac{1}{2}l + \\frac{m}{ql}');
+    expect(split).toContain('\\text{otherwise');
+  });
+
+  it('suggests a common symbol', () => {
+    expect(tex.some((t) => t.includes('common symbol'))).toBe(true);
   });
 });

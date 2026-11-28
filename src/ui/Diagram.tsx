@@ -1,6 +1,6 @@
 // One results diagram (M, T, N, w or u) drawn by sampling a Piecewise with every symbol = 1.
 // Course conventions: M on the tensioned-fibre side (M axis downward); T, N, w, u axis upward.
-import type { Piecewise, Scalar } from '../algebra';
+import type { Piecewise, Scalar, Sym } from '../algebra';
 import { Tex } from './Tex';
 
 const W = 520, H = 160, X0 = 40, X1 = W - 20;
@@ -8,13 +8,13 @@ const COLORS: Record<string, string> = { M: 'var(--acc)', T: 'var(--load)', N: '
 
 export interface Label { s: number; v: number; text: string }
 
-export function Diagram({ name, f, points, names, labels }: { name: 'M' | 'T' | 'N' | 'w' | 'u'; f: Piecewise; points: Scalar[]; names: string[]; labels: Label[] }) {
+export function Diagram({ name, f, points, names, labels, values = {} }: { name: 'M' | 'T' | 'N' | 'w' | 'u'; f: Piecewise; points: Scalar[]; names: string[]; labels: Label[]; values?: Partial<Record<Sym, number>> }) {
   const a = points[0].evaluate(), b = points[points.length - 1].evaluate();
   const X = (s: number) => X0 + ((s - a) / (b - a)) * (X1 - X0);
   const samples: [number, number][] = [];
   for (const pc of f.pieces) {
     const p = pc.from.evaluate(), q = pc.to.evaluate();
-    for (let i = 0; i <= 60; i++) { const s = p + ((q - p) * i) / 60; samples.push([s, pc.poly.evaluate(s)]); }
+    for (let i = 0; i <= 60; i++) { const s = p + ((q - p) * i) / 60; samples.push([s, pc.poly.evaluate(s, values)]); }
   }
   const vmax = Math.max(1e-9, ...samples.map(([, v]) => Math.abs(v)));
   const mid = H / 2, sc = (H / 2 - 22) / vmax, sign = name === 'M' ? 1 : -1;
@@ -47,7 +47,7 @@ export function Diagram({ name, f, points, names, labels }: { name: 'M' | 'T' | 
           </g>
         ))}
       </svg>
-      <div class="formula"><Tex display latex={f.pieces.length === 1 ? `${name}(s) = ${f.pieces[0].poly.toLatex()}` : `${name}(s) = ${f.toLatex()}`} /></div>
+      <div class="formula"><Tex display latex={f.pieces.length === 1 ? `${name}(s) = ${f.pieces[0].poly.toLatexFactored()}` : `${name}(s) = ${f.toLatex(true)}`} /></div>
     </div>
   );
 }
