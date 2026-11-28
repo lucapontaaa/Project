@@ -1,0 +1,120 @@
+// Read-only live sketch of a beam: supports, hinges, loads, ticks of s relative to its origin.
+import type { Beam } from '../beam';
+import { Scalar } from '../algebra';
+
+const W = 860, H = 220, X0 = 50, X1 = W - 50, Y = 110;
+
+export function Sketch({ beam }: { beam: Beam }) {
+  const a = beam.from.evaluate(), b = beam.to.evaluate();
+  const X = (s: number) => X0 + ((s - a) / (b - a)) * (X1 - X0);
+  const els: preact.JSX.Element[] = [];
+  let k = 0;
+  const key = () => k++;
+
+  // ticks every l/2, labelled with s
+  for (let t = Math.ceil(a * 2) / 2; t <= b + 1e-9; t += 0.5) {
+    const lab = Number.isInteger(t) || b - a <= 3;
+    els.push(<line key={key()} x1={X(t)} y1={Y + 52} x2={X(t)} y2={Y + 58} stroke="var(--mut)" />);
+    if (lab) els.push(<text key={key()} x={X(t)} y={Y + 72} font-size="11" text-anchor="middle" fill="var(--mut)">{fmt(t)}</text>);
+  }
+  els.push(<line key={key()} x1={X0} y1={Y + 55} x2={X1} y2={Y + 55} stroke="var(--line)" />);
+  if (a <= 0 && b >= 0)
+    els.push(<text key={key()} x={X(0)} y={Y + 88} font-size="11" text-anchor="middle" fill="var(--acc)">s = 0</text>);
+
+  for (const l of beam.loads) {
+    if (l.kind !== 'dforce' && l.kind !== 'dcouple') continue;
+    const xa = X(l.from.evaluate()), xb = X(l.to.evaluate());
+    const label = latexish(l.value);
+    if (l.kind === 'dforce') {
+      const [dx, dy] = dirVec(l.dir);
+      const n = Math.max(3, Math.round((xb - xa) / 28));
+      const ty = dy > 0 ? Y - 6 : dy < 0 ? Y + 6 : Y - 20;
+      for (let i = 0; i <= n; i++) {
+        const x = xa + ((xb - xa) * i) / n;
+        els.push(<Arrow key={key()} x1={x - dx * 30} y1={ty - dy * 30} x2={x} y2={ty} w={1.2} />);
+      }
+      els.push(<text key={key()} x={(xa + xb) / 2} y={dy < 0 ? Y + 56 : Y - 62} font-size="13" text-anchor="middle" fill="var(--load)">{label}</text>);
+    } else {
+      els.push(<rect key={key()} x={xa} y={Y - 30} width={xb - xa} height={22} fill="var(--load)" opacity=".12" />);
+      const n = Math.max(2, Math.round((xb - xa) / 40));
+      for (let i = 0; i < n; i++) els.push(<Arc key={key()} cx={xa + ((xb - xa) * (i + 0.5)) / n} cy={Y - 19} r={7} cw={l.value.evaluate() < 0} />);
+      els.push(<text key={key()} x={(xa + xb) / 2} y={Y - 38} font-size="13" text-anchor="middle" fill="var(--load)">{label} (per unit length)</text>);
+    }
+  }
+
+  els.push(<line key={key()} x1={X0} y1={Y} x2={X1} y2={Y} stroke="var(--fg)" stroke-width="5" stroke-linecap="round" />);
+
+  for (const c of beam.constraints) {
+    const x = X(c.at.evaluate());
+    if (c.kind === 'pin')
+      els.push(<g key={key()}><path d={`M${x} ${Y + 3} l-12 21 l24 0 Z`} fill="none" stroke="var(--fg)" stroke-width="1.6" /><Hatch x={x} y={Y + 24} /></g>);
+    if (c.kind === 'roller')
+      els.push(<g key={key()}><path d={`M${x} ${Y + 3} l-12 17 l24 0 Z`} fill="none" stroke="var(--fg)" stroke-width="1.6" /><circle cx={x - 6} cy={Y + 25} r="4" fill="none" stroke="var(--fg)" /><circle cx={x + 6} cy={Y + 25} r="4" fill="none" stroke="var(--fg)" /><Hatch x={x} y={Y + 30} /></g>);
+    if (c.kind === 'fixed') {
+      const left = c.at.evaluate() < (a + b) / 2;
+      els.push(<g key={key()}><line x1={x} y1={Y - 24} x2={x} y2={Y + 24} stroke="var(--fg)" stroke-width="2.5" />{[-20, -12, -4, 4, 12, 20].map((d) => <line key={d} x1={x} y1={Y + d} x2={x + (left ? -8 : 8)} y2={Y + d + 8} stroke="var(--fg)" />)}</g>);
+    }
+    els.push(<text key={key()} x={x} y={Y - 30} font-size="12" text-anchor="middle" fill="var(--mut)">{c.name}</text>);
+  }
+  for (const h of beam.hinges)
+    els.push(<circle key={key()} cx={X(h.at.evaluate())} cy={Y} r="6" fill="var(--bg)" stroke="var(--fg)" stroke-width="2" />);
+
+  for (const l of beam.loads) {
+    if (l.kind === 'force') {
+      const x = X(l.at.evaluate());
+      const [dx, dy] = dirVec(l.dir);
+      const tip = [x - dx * 4, Y - dy * 4 - (dy > 0 ? 4 : dy < 0 ? -4 : 0)];
+      els.push(<Arrow key={key()} x1={tip[0] - dx * 48} y1={tip[1] - dy * 48} x2={tip[0]} y2={tip[1]} w={2.2} />);
+      els.push(<text key={key()} x={tip[0] - dx * 56} y={tip[1] - dy * 56 + (dy < 0 ? 12 : -2)} font-size="13" text-anchor="middle" fill="var(--load)">{latexish(l.value.evaluate() < 0 ? l.value.neg() : l.value)}</text>);
+    }
+    if (l.kind === 'couple') {
+      const x = X(l.at.evaluate()) + (l.side === 'left' ? -10 : l.side === 'right' ? 10 : 0);
+      els.push(<Arc key={key()} cx={x} cy={Y} r={16} cw={l.value.evaluate() < 0} w={2} />);
+      els.push(<text key={key()} x={x} y={Y - 24} font-size="13" text-anchor="middle" fill="var(--load)">{latexish(l.value.evaluate() < 0 ? l.value.neg() : l.value)}</text>);
+    }
+  }
+  els.push(<text key={key()} x={X1} y={Y - 6} font-size="11" fill="var(--mut)" text-anchor="end">x₁ →</text>);
+
+  return <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Beam sketch" style={{ width: '100%', height: 'auto', display: 'block' }}>{els}</svg>;
+}
+
+/** Plain-text label for a Scalar (the sketch avoids KaTeX). */
+function latexish(x: Scalar): string {
+  return x.toLatex().replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '$1/$2').replace(/\^\{2\}/g, '²').replace(/\\sqrt\{2\}/g, '√2').replace(/[{}\\]/g, '');
+}
+const fmt = (t: number) => {
+  if (t === 0) return '0';
+  const n = Math.round(t * 2);
+  const s = n % 2 === 0 ? `${n / 2}l` : `${n}l/2`;
+  return s.replace(/^1l/, 'l').replace(/^-1l/, '-l');
+};
+function dirVec(deg: number): [number, number] {
+  const r = (deg * Math.PI) / 180;
+  return [Math.cos(r), -Math.sin(r)];
+}
+function Arrow({ x1, y1, x2, y2, w }: { x1: number; y1: number; x2: number; y2: number; w: number }) {
+  const a = Math.atan2(y2 - y1, x2 - x1), h = 8;
+  return (
+    <g>
+      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--load)" stroke-width={w} />
+      <path d={`M${x2} ${y2} L${x2 - h * Math.cos(a - 0.4)} ${y2 - h * Math.sin(a - 0.4)} L${x2 - h * Math.cos(a + 0.4)} ${y2 - h * Math.sin(a + 0.4)} Z`} fill="var(--load)" />
+    </g>
+  );
+}
+function Arc({ cx, cy, r, cw, w = 1.5 }: { cx: number; cy: number; r: number; cw: boolean; w?: number }) {
+  const s = cw ? 1 : -1;
+  return (
+    <g>
+      <path d={`M${cx - r} ${cy} A${r} ${r} 0 1 ${cw ? 1 : 0} ${cx} ${cy - r * s}`} fill="none" stroke="var(--load)" stroke-width={w} />
+      <path d={`M${cx} ${cy - r * s} l${cw ? -7 : 7} -4 l0 8 Z`} fill="var(--load)" />
+    </g>
+  );
+}
+function Hatch({ x, y }: { x: number; y: number }) {
+  return (
+    <g>
+      <line x1={x - 16} y1={y} x2={x + 16} y2={y} stroke="var(--fg)" />
+      {[-14, -7, 0, 7, 14].map((d) => <line key={d} x1={x + d} y1={y} x2={x + d - 6} y2={y + 6} stroke="var(--fg)" />)}
+    </g>
+  );
+}

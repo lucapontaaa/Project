@@ -1,0 +1,125 @@
+// What the builder table holds, and its conversion to a Beam (row-level errors only;
+// beam-level checks are analyze()'s job).
+import { Scalar, parseScalar } from '../algebra';
+import type { Beam, Constraint, Imposed } from '../beam';
+
+export type RowKind = 'fixed' | 'pin' | 'roller' | 'hinge' | 'force' | 'couple' | 'dforce' | 'dcouple';
+export interface Row {
+  id: number;
+  kind: RowKind;
+  name?: string;
+  /** position (start for distributed loads), typed relative to the origin of s, e.g. "3l/2" */
+  s: string;
+  s2?: string;
+  coef?: string;
+  sym?: string;
+  dir?: number;
+  side?: '' | 'left' | 'right';
+  imposed?: { u?: string; w?: string; phi?: string };
+}
+export interface Form {
+  /** beam length, e.g. "4l" */
+  length: string;
+  /** where the origin of s sits, measured from the left end, e.g. "l" */
+  originFromLeft: string;
+  rows: Row[];
+}
+export interface RowError { rowId: number | null; message: string }
+export type FormResult = { ok: true; beam: Beam } | { ok: false; errors: RowError[] };
+
+export const KIND_LABEL: Record<RowKind, string> = {
+  fixed: 'Fixed support', pin: 'Pin', roller: 'Roller', hinge: 'Internal hinge',
+  force: 'Force', couple: 'Couple', dforce: 'Distributed force', dcouple: 'Distributed couple',
+};
+/** Symbol menu per load kind (label → expression). */
+export const SYMBOL_MENU: Record<'force' | 'couple' | 'dforce' | 'dcouple', [string, string][]> = {
+  force: [['F', 'F'], ['ql', 'q*l'], ['m/l', 'm/l']],
+  couple: [['Fl', 'F*l'], ['ql²', 'q*l**2'], ['m', 'm']],
+  dforce: [['q', 'q'], ['F/l', 'F/l']],
+  dcouple: [['m', 'm'], ['ql', 'q*l'], ['F', 'F']],
+};
+export const DIRECTIONS: [number, string][] = [
+  [0, '0° → (e₁)'], [45, '45° ↗'], [90, '90° ↑ (e₂)'], [135, '135° ↖'],
+  [180, '180° ← (−e₁)'], [225, '225° ↙'], [270, '270° ↓ (−e₂)'], [315, '315° ↘'],
+];
+
+const L = Scalar.sym('l');
+
+/** "3l/2", "-l", "2 l", "(3l)-(-l)" → multiple of l; null if not of that form. */
+export function parseLength(src: string): Scalar | null {
+  const t = src.trim();
+  if (!t) return null;
+  try {
+    const x = parseScalar(t.replace(/(\d|\))\s*l/g, '$1*l').replace(/l\s*(\d|\()/g, 'l*$1'));
+    if (x.isZero()) return x;
+    return x.isSingleTerm() && x.div(L).isConstant() ? x : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseNumber(src: string): Scalar | null {
+  try {
+    const x = parseScalar(src.trim());
+    return x.isConstant() ? x : null;
+  } catch {
+    return null;
+  }
+}
+
+export function formToBeam(form: Form): FormResult {
+  const errors: RowError[] = [];
+  const length = parseLength(form.length);
+  const origin = parseLength(form.originFromLeft);
+  if (!length || length.isZero()) errors.push({ rowId: null, message: `Length "${form.length}" is not a multiple of l (e.g. 4l).` });
+  if (!origin) errors.push({ rowId: null, message: `Origin "${form.originFromLeft}" is not a multiple of l.` });
+
+  const beam: Beam = {
+    from: origin ? origin.neg() : Scalar.ZERO,
+    to: length && origin ? length.sub(origin) : Scalar.ZERO,
+    constraints: [], hinges: [], loads: [],
+  };
+
+  for (const r of form.rows) {
+    const err = (message: string) => errors.push({ rowId: r.id, message });
+    const pos = (src: string | undefined) => {
+      const x = parseLength(src ?? '');
+      if (!x) err(`Position "${src ?? ''}" is not a multiple of l (e.g. 3l/2).`);
+      return x;
+    };
+    const at = pos(r.s);
+    if (!at) continue;
+
+    if (r.kind === 'fixed' || r.kind === 'pin' || r.kind === 'roller') {
+      const c: Constraint = { kind: r.kind, name: r.name?.trim() || '?', at };
+      const imp: Imposed = {};
+      let bad = false;
+      for (const k of ['u', 'w', 'phi'] as const) {
+        const v = r.imposed?.[k]?.trim();
+        if (!v) continue;
+        try { imp[k] = parseScalar(v); } catch { err(`Imposed ${k} "${v}" is not a valid expression.`); bad = true; }
+      }
+      if (bad) continue;
+      if (Object.keys(imp).length) c.imposed = imp;
+      beam.constraints.push(c);
+      continue;
+    }
+    if (r.kind === 'hinge') { beam.hinges.push({ at }); continue; }
+
+    const coef = parseNumber(r.coef ?? '1');
+    if (!coef) { err(`Value "${r.coef}" is not a number or fraction (e.g. 3/2).`); continue; }
+    const symExpr = SYMBOL_MENU[r.kind].find(([label]) => label === r.sym)?.[1];
+    if (!symExpr) { err(`Choose a symbol for the value.`); continue; }
+    const value = coef.mul(parseScalar(symExpr));
+
+    if (r.kind === 'force') beam.loads.push({ kind: 'force', at, value, dir: r.dir ?? 270 });
+    else if (r.kind === 'couple') beam.loads.push({ kind: 'couple', at, value, side: r.side || undefined });
+    else {
+      const to = pos(r.s2);
+      if (!to) continue;
+      if (r.kind === 'dforce') beam.loads.push({ kind: 'dforce', from: at, to, value, dir: r.dir ?? 270 });
+      else beam.loads.push({ kind: 'dcouple', from: at, to, value });
+    }
+  }
+  return errors.length ? { ok: false, errors } : { ok: true, beam };
+}
