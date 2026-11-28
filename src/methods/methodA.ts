@@ -5,68 +5,8 @@ import {
   axialDisplacement, cardinalEquations, choosePole, dirComponents, elasticLine, internalForces,
   notableValues, solveReactions, unknownLatex,
 } from '../mechanics';
-import type { Block, MethodOutcome, Step } from './types';
-
-const txt = (text: string): Block => ({ kind: 'text', text });
-const eq = (latex: string): Block => ({ kind: 'eq', latex });
-
-/** Σ coeff·name + known, printed as a sum (zero terms dropped). */
-function linearLatex(terms: [Scalar, string][], known: Scalar): string {
-  let out = '';
-  const push = (c: Scalar, name: string) => {
-    if (c.isZero()) return;
-    let raw = c.toLatex();
-    let neg = false;
-    if (/ [+-] /.test(raw)) raw = `\\left(${raw}\\right)`;
-    else if (raw.startsWith('-')) { neg = true; raw = raw.slice(1); }
-    if (name && raw === '1') raw = '';
-    const body = raw + (name ? (raw ? '\\,' : '') + name : '');
-    out += out === '' ? (neg ? '-' : '') + body : (neg ? ' - ' : ' + ') + body;
-  };
-  for (const [c, n] of terms) push(c, n);
-  if (!known.isZero()) {
-    const k = known.toLatex();
-    out += out === '' ? k : k.startsWith('-') ? ` - ${k.slice(1)}` : ` + ${k}`;
-  }
-  return out || '0';
-}
-
-/** "head + poly" with the sign of the poly folded in; "+ 0" dropped. */
-function plus(head: string, tail: string): string {
-  if (tail === '0') return head;
-  return tail.startsWith('-') ? `${head} - ${tail.slice(1)}` : `${head} + ${tail}`;
-}
-/** (s − ref) in readable form: s, (s − 2l), (s + l). */
-function shifted(ref: Scalar): string {
-  if (ref.isZero()) return 's';
-  const r = ref.toLatex();
-  return r.startsWith('-') ? `(s + ${r.slice(1)})` : `(s - ${r})`;
-}
-
-const piecewiseEq = (name: string, pw: Piecewise) =>
-  pw.pieces.length === 1 ? `${name}(s) = ${pw.pieces[0].poly.toLatex()}` : `${name}(s) = ${pw.toLatex()}`;
-
-function constraintLatex(beam: Beam): string {
-  return beam.constraints.map((c) => {
-    if (c.kind === 'pin') return `\\underline{x}(${c.name}) = \\underline{0}\\ (\\text{pin})`;
-    if (c.kind === 'roller') return `\\underline{x}(${c.name})\\cdot\\underline{e}_2 = 0\\ (\\text{roller})`;
-    return `\\underline{x}(${c.name}) = \\underline{0},\\ \\varphi(${c.name}) = 0\\ (\\text{fixed})`;
-  }).join(',\\qquad ');
-}
-
-function loadsLatex(beam: Beam): string[] {
-  return beam.loads.map((l) => {
-    if (l.kind === 'force' || l.kind === 'dforce') {
-      const [cx, cy] = dirComponents(l.dir);
-      const v = linearLatex([[l.value.mul(cx), '\\underline{e}_1'], [l.value.mul(cy), '\\underline{e}_2']], Scalar.ZERO);
-      return l.kind === 'force'
-        ? `\\underline{F} = ${v}\\ \\text{at } s = ${l.at.toLatex()}`
-        : `\\underline{f} = ${v}\\ \\text{on } (${l.from.toLatex()}, ${l.to.toLatex()})`;
-    }
-    if (l.kind === 'couple') return `\\text{couple } ${l.value.toLatex()}\\ \\text{(ccw) at } s = ${l.at.toLatex()}${l.side ? `\\ \\text{(${l.side} of the hinge)}` : ''}`;
-    return `m = ${l.value.toLatex()}\\ \\text{(ccw, per unit length) on } (${l.from.toLatex()}, ${l.to.toLatex()})`;
-  });
-}
+import { constraintLatex, eq, linearLatex, loadsLatex, piecewiseEq, plus, shifted, txt } from './present';
+import type { MethodOutcome, Step } from './types';
 
 export function solveMethodA(beam: Beam): MethodOutcome {
   const a = analyze(beam);
