@@ -1,12 +1,12 @@
 import { useState } from 'preact/hooks';
 import type { Analysis, Beam } from './beam';
-import { solveMethodA, type MethodOutcome } from './methods';
+import { solveMethodA, solveMethodC, type MethodOutcome } from './methods';
 import { Builder, describeAnalysis } from './ui/Builder';
 import type { Form } from './ui/form';
 import { Results } from './ui/Results';
 import { siteTitle } from './site';
 
-interface Confirmed { beam: Beam; analysis: Analysis; form: Form; outcome: MethodOutcome }
+interface Confirmed { beam: Beam; analysis: Analysis; form: Form; outcome: MethodOutcome; method: string }
 
 export function App() {
   const [form, setForm] = useState<Form | undefined>(undefined);
@@ -14,7 +14,13 @@ export function App() {
 
   const onConfirm = (beam: Beam, analysis: Analysis, f: Form) => {
     setForm(f);
-    setConfirmed({ beam, analysis, form: f, outcome: solveMethodA(beam) });
+    // default method: isostatic → (a) equilibrium + elastic line; hyperstatic → (c) 4th-order elastic line
+    const hyper = analysis.status === 'ok' && analysis.degree.total > 0;
+    setConfirmed({
+      beam, analysis, form: f,
+      outcome: hyper ? solveMethodC(beam) : solveMethodA(beam),
+      method: hyper ? '4th-order elastic line' : 'Equilibrium + elastic line',
+    });
   };
 
   return (
@@ -28,14 +34,14 @@ export function App() {
           analysis={confirmed.analysis}
           results={confirmed.outcome.results}
           steps={confirmed.outcome.steps}
-          method="Equilibrium + elastic line"
+          method={confirmed.method}
           onEdit={() => setConfirmed(null)}
         />
       )}
       {confirmed && !confirmed.outcome.ok && (
         <div class="card">
           <p class="msg ok">{describeAnalysis(confirmed.analysis).text}</p>
-          <p class="hint">Results for hyperstatic beams arrive with the next builds (4th-order elastic line).</p>
+          <p class="msg err">{confirmed.outcome.reason}</p>
           <button onClick={() => setConfirmed(null)}>← Edit structure</button>
         </div>
       )}
