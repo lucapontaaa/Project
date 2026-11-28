@@ -103,6 +103,10 @@ _Avoid_: Linear theory method, linea elastica, constitutive-equation method
 The theorem of virtual power/work: P_ext = P_def = ∫(M M*/EI + N N*/EA) ds, used to compute a displacement or a redundant.
 _Avoid_: PPV, virtual work method (use PLV consistently)
 
+**Primary structure**:
+The isostatic beam obtained by releasing the redundants X of a hyperstatic beam; unit loads for PLV displacements of a hyperstatic beam are applied to it.
+_Avoid_: Released structure, base structure, struttura principale
+
 **Unit-load system**:
 The statically admissible system with a unit force or couple that "tests" the sought displacement in the PLV.
 _Avoid_: Dummy load, auxiliary system
