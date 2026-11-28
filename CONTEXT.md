@@ -12,8 +12,12 @@ _Avoid_: Structure (too broad), frame, rod
 The coordinate along the beam axis, measured from a chosen origin; the course also writes it `x`.
 _Avoid_: Position, coordinate
 
+**Point**:
+An abscissa where something is located: a beam end, a constraint, an internal hinge, a concentrated load, or the start/end of a distributed load. At most one constraint per point; a pin or roller may sit on an internal hinge, a fixed support may not.
+_Avoid_: Node, section, joint
+
 **Segment**:
-A stretch of the beam between two consecutive points where something is applied or changes (support, hinge, load end).
+A stretch of the beam between two consecutive points.
 _Avoid_: Span, field, element
 
 **Constraint**:
@@ -29,7 +33,7 @@ A constraint preventing u and w but allowing φ; written `x(B) = 0`.
 _Avoid_: Hinge (reserved for internal hinge), cerniera
 
 **Roller**:
-A constraint preventing only the displacement along e₂; written `x(C)·e₂ = 0`.
+A constraint on a horizontal sliding plane, preventing only the displacement along e₂ (no axial reaction, M = 0); written `x(C)·e₂ = 0`.
 _Avoid_: Carrello, slider
 
 **Internal hinge**:
@@ -41,24 +45,28 @@ A beam whose constraints allow a rigid motion; it is reported, never solved.
 _Avoid_: Unstable, mechanism
 
 **Degree of indeterminacy**:
-Number of constraint reactions beyond what equilibrium alone determines; 0 means isostatic, 1–2 hyperstatic.
+Number of constraint reactions beyond what equilibrium alone determines; 0 means isostatic, 1 or more hyperstatic (the site handles up to 3).
 _Avoid_: Redundancy degree, grado di iperstaticità
 
 ## Loads
+
+**Imposed displacement**:
+A prescribed non-zero displacement or rotation of a constraint of a hyperstatic beam (u, w or φ), e.g. w′(0) = φ at a fixed support.
+_Avoid_: Settlement, cedimento, distortion
 
 **Load**:
 An external action on the beam: concentrated force, concentrated couple, distributed force or distributed couple.
 _Avoid_: Force (when a couple is meant), carico
 
 **Concentrated force**:
-A force vector `F` applied at one abscissa, in any direction in the plane.
+A force vector `F` applied at one abscissa, pointing in one of eight directions at 45° steps.
 
 **Concentrated couple**:
-A moment applied at one abscissa; counter-clockwise positive.
+A moment applied at one abscissa; counter-clockwise positive. At an internal hinge it acts on a stated side (left or right).
 _Avoid_: Point moment
 
 **Distributed force (f)**:
-A uniform force per unit length over [s₁, s₂]; magnitude symbol `q`.
+A uniform force per unit length over [s₁, s₂], in one of eight directions at 45° steps; magnitude symbol `q`.
 _Avoid_: Distributed load (ambiguous with couples)
 
 **Distributed couple (m)**:
@@ -100,7 +108,7 @@ The statically admissible system with a unit force or couple that "tests" the so
 _Avoid_: Dummy load, auxiliary system
 
 **Redundant (X)**:
-The unknown reaction released to make a hyperstatic beam isostatic, found by a congruence condition; X₁, X₂ for degree 2.
+The unknown reaction released to make a hyperstatic beam isostatic, found by a congruence condition; X₁, X₂, X₃ for higher degrees.
 _Avoid_: Hyperstatic unknown, incognita iperstatica
 
 **Step-by-step solution**:
