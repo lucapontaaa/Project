@@ -1,0 +1,143 @@
+<!doctype html>
+<!--
+  PROTOTYPE — throwaway. Answers the wayfinder ticket "Results page: diagrams and notable values" (#14):
+  "What should the results page look like after 'Confirm structure'?"
+  Content: the professor's Exercise 1 (2025-11-28): pin B (s=0), roller C (s=2l), F = −F e2 at A (s=−l), free end D (s=3l).
+  Three layouts, switchable via ?variant=A|B|C and the bottom bar (or ← →).
+  A = stacked diagrams on a shared s axis, B = summary cards + tabbed diagrams, C = exam-sheet layout (answers first, diagram grid).
+  Course conventions: M′ + T + m = 0; M drawn on the tensioned-fibre side (M axis downward); T, N up; w up.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Results page prototype</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<style>
+  :root { --bg:#fafaf7; --fg:#1d1d1f; --mut:#6b6b70; --line:#d8d8d2; --acc:#2a62d4; --load:#c4372b; --ok:#1f7a3a; --card:#fff; --fillM:rgba(42,98,212,.14); --fillT:rgba(196,55,43,.12); --fillW:rgba(31,122,58,.12); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#17171a; --fg:#ececee; --mut:#9a9aa2; --line:#34343a; --acc:#6d9bff; --load:#ff7a6b; --ok:#5fd08a; --card:#202024; --fillM:rgba(109,155,255,.18); --fillT:rgba(255,122,107,.16); --fillW:rgba(95,208,138,.16); } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui,-apple-system,sans-serif; padding:16px 16px 90px; }
+  .wrap { max-width:1100px; margin:0 auto; }
+  h1 { font-size:18px; margin:0 0 4px; } h2 { font-size:15px; margin:0 0 6px; } .sub { color:var(--mut); margin:0 0 14px; font-size:13px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:12px; }
+  .muted { color:var(--mut); font-size:12px; }
+  button, select { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:6px; padding:5px 10px; cursor:pointer; }
+  button.on, button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  svg { width:100%; height:auto; display:block; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; } @media (max-width:860px){ .grid2{ grid-template-columns:1fr; } }
+  .diag { display:grid; grid-template-columns: 1fr 300px; gap:12px; align-items:center; } @media (max-width:860px){ .diag{ grid-template-columns:1fr; } }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; min-width:150px; flex:1; }
+  .stat .k { color:var(--mut); font-size:12px; } .stat .v { font-size:16px; overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:13px; } td, th { border-bottom:1px solid var(--line); padding:5px 6px; text-align:left; } th { color:var(--mut); font-weight:500; }
+  .tabs { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+  .answers { display:grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr)); gap:6px 16px; }
+  .note { color:var(--mut); font-size:12px; font-style:italic; }
+  #switcher { position:fixed; left:50%; bottom:14px; transform:translateX(-50%); background:#111; color:#fff; border-radius:999px; padding:6px 10px; display:flex; gap:10px; align-items:center; box-shadow:0 4px 18px rgba(0,0,0,.35); z-index:9; font-size:13px; }
+  #switcher button { background:#333; color:#fff; border:0; border-radius:999px; width:28px; height:28px; padding:0; }
+</style>
+</head>
+<body><div class="wrap">
+<h1>Results — prototype</h1>
+<p class="sub">Throwaway prototype for the ticket <em>Results page: diagrams and notable values</em>. Professor's Exercise 1 (28/11/2025). Flip layouts with the bar at the bottom (or ← →).</p>
+<div id="app"></div>
+</div>
+<div id="switcher"><button id="prev">‹</button><span id="vlabel"></span><button id="next">›</button></div>
+<script>
+const L=String.raw;
+const tex=(s,d=false)=>{try{return katex.renderToString(s,{displayMode:d,throwOnError:false})}catch(e){return s}};
+/* ---------- solved data (would come from the default method: equilibrium + elastic line) ---------- */
+const S0=-1, S1=3; // s range in units of l; drawn with F = l = EI = 1
+const PTS=[{n:'A',s:-1},{n:'B',s:0},{n:'C',s:2},{n:'D',s:3}];
+const fM=s=> s<0? -(s+1) : s<2? -(2-s)/2 : 0;
+const fT=s=> s<0? 1 : s<2? -0.5 : 0;
+const fN=s=> 0;
+const fW=s=> s<0? (2/3)*s-(s**3/6+s**2/2) : s<2? (2/3)*s-(s**2-s**3/6)/2 : -(1/3)*(s-2);
+const DATA={
+  degree: L`\text{isostatic (degree 0)}`,
+  method: 'Equilibrium + elastic line',
+  reactions:[[L`R_{B1}`,L`0`],[L`R_{B2}`,L`\tfrac32 F`],[L`R_{C2}`,L`-\tfrac12 F`]],
+  formulas:{
+    N: L`N(s)\equiv 0`,
+    T: L`T(s)=\begin{cases}F & s\in(-l,0)\\ -\tfrac F2 & s\in(0,2l)\\ 0 & s\in(2l,3l)\end{cases}`,
+    M: L`M(s)=\begin{cases}-F(s+l) & s\in(-l,0)\\ -\tfrac F2(2l-s) & s\in(0,2l)\\ 0 & s\in(2l,3l)\end{cases}`,
+    w: L`w(s)=\begin{cases}\tfrac23\tfrac{Fl^2}{EI}s-\tfrac{F}{EI}\big(\tfrac{s^3}{6}+\tfrac{ls^2}{2}\big) & s\in(-l,0)\\ \tfrac23\tfrac{Fl^2}{EI}s-\tfrac{F}{2EI}\big(ls^2-\tfrac{s^3}{6}\big) & s\in(0,2l)\\ -\tfrac{Fl^2}{3EI}(s-2l) & s\in(2l,3l)\end{cases}`,
+  },
+  notable:[ // [point, s, M, T (left/right), w, φ]
+    ['A',L`-l`,L`0`,L`\text{jump } {+F}`,L`-\tfrac{Fl^3}{EI}`,L`\tfrac76\tfrac{Fl^2}{EI}`],
+    ['B',L`0`,L`-Fl\ \text{(min)}`,L`F \to -\tfrac F2`,L`0`,L`\tfrac23\tfrac{Fl^2}{EI}`],
+    ['w max',L`(2-\tfrac{2\sqrt3}{3})l\approx0.845\,l`,L`\cdot`,L`\cdot`,L`\tfrac{4\sqrt3}{27}\tfrac{Fl^3}{EI}\approx0.257`,L`0`],
+    ['C',L`2l`,L`0`,L`-\tfrac F2 \to 0`,L`0`,L`-\tfrac13\tfrac{Fl^2}{EI}`],
+    ['D',L`3l`,L`0`,L`0`,L`-\tfrac13\tfrac{Fl^3}{EI}`,L`-\tfrac13\tfrac{Fl^2}{EI}`],
+  ],
+  keyLabels:{ M:[[0,-1,'−Fl']], T:[[-0.5,1,'F'],[1,-0.5,'−F/2']], w:[[-1,fW(-1),'−Fl³/EI'],[0.845,fW(0.845),'max ≈ 0.257 Fl³/EI'],[3,fW(3),'−Fl³/3EI']] },
+};
+/* ---------- drawing ---------- */
+function beam(W=900){ const H=110,x0=60,x1=W-30,y=55,X=s=>x0+(s-S0)/(S1-S0)*(x1-x0); let g=`<line x1="${X(S0)}" y1="${y}" x2="${X(S1)}" y2="${y}" stroke="var(--fg)" stroke-width="4"/>`;
+  g+=`<line x1="${X(-1)}" y1="${y-46}" x2="${X(-1)}" y2="${y-6}" stroke="var(--load)" stroke-width="2"/><path d="M${X(-1)} ${y-4} l-5 -9 l10 0Z" fill="var(--load)"/><text x="${X(-1)+6}" y="${y-36}" fill="var(--load)" font-size="12">F</text>`;
+  for(const [s,k] of [[0,'pin'],[2,'roller']]){const xx=X(s); g+=`<path d="M${xx} ${y+3} l-10 16 l20 0Z" fill="none" stroke="var(--fg)" stroke-width="1.4"/>`; if(k==='roller') g+=`<circle cx="${xx-5}" cy="${y+23}" r="3" fill="none" stroke="var(--fg)"/><circle cx="${xx+5}" cy="${y+23}" r="3" fill="none" stroke="var(--fg)"/>`}
+  // reactions
+  g+=`<line x1="${X(0)}" y1="${y+60}" x2="${X(0)}" y2="${y+30}" stroke="var(--acc)" stroke-width="2"/><path d="M${X(0)} ${y+28} l-5 9 l10 0Z" fill="var(--acc)"/><text x="${X(0)+7}" y="${y+52}" fill="var(--acc)" font-size="12">3F/2</text>`;
+  g+=`<line x1="${X(2)}" y1="${y+30}" x2="${X(2)}" y2="${y+60}" stroke="var(--acc)" stroke-width="2"/><path d="M${X(2)} ${y+62} l-5 -9 l10 0Z" fill="var(--acc)"/><text x="${X(2)+7}" y="${y+52}" fill="var(--acc)" font-size="12">F/2</text>`;
+  PTS.forEach(p=>g+=`<text x="${X(p.s)}" y="${y-14}" text-anchor="middle" font-size="12" fill="var(--mut)">${p.n}</text>`);
+  return `<svg viewBox="0 0 ${W} ${H+20}">${g}</svg>`;
+}
+function plot(f, kind, opt={}){ // kind: M (axis down), T, N, w
+  const W=opt.W||900, H=opt.H||150, x0=60, x1=W-30, mid=H/2, X=s=>x0+(s-S0)/(S1-S0)*(x1-x0);
+  const samples=[]; for(let i=0;i<=600;i++){const s=S0+(S1-S0)*i/600; samples.push([s,f(s)])}
+  const vmax=Math.max(1e-9,...samples.map(p=>Math.abs(p[1]))); const sc=(H/2-18)/vmax; const sign=kind==='M'?1:-1; // M positive downward
+  const Y=v=>mid+sign*v*sc;
+  let d=`M${X(S0)} ${mid} `; samples.forEach(([s,v])=>d+=`L${X(s)} ${Y(v)} `); d+=`L${X(S1)} ${mid} Z`;
+  const fill={M:'var(--fillM)',T:'var(--fillT)',N:'var(--fillT)',w:'var(--fillW)'}[kind], stroke={M:'var(--acc)',T:'var(--load)',N:'var(--load)',w:'var(--ok)'}[kind];
+  let g=`<path d="${d}" fill="${kind==='w'?'none':fill}" stroke="${stroke}" stroke-width="1.8"/>`;
+  if(kind!=='w') for(let i=0;i<=40;i++){const s=S0+(S1-S0)*i/40; g+=`<line x1="${X(s)}" y1="${mid}" x2="${X(s)}" y2="${Y(f(s))}" stroke="${stroke}" stroke-opacity=".35"/>`}
+  g+=`<line x1="${x0-10}" y1="${mid}" x2="${x1+10}" y2="${mid}" stroke="var(--mut)"/>`;
+  g+=`<text x="${x0-14}" y="${kind==='M'?H-4:12}" font-size="12" fill="var(--mut)" text-anchor="end">${kind==='M'?'M ↓':kind==='w'?'w ↑':kind+' ↑'}</text>`;
+  PTS.forEach(p=>g+=`<line x1="${X(p.s)}" y1="${mid-4}" x2="${X(p.s)}" y2="${mid+4}" stroke="var(--mut)"/><text x="${X(p.s)}" y="${kind==='M'?14:H-4}" text-anchor="middle" font-size="11" fill="var(--mut)">${p.n}</text>`);
+  if(opt.labels!==false) (DATA.keyLabels[kind]||[]).forEach(([s,v,t])=>g+=`<circle cx="${X(s)}" cy="${Y(v)}" r="3" fill="${stroke}"/><text x="${X(s)+6}" y="${Y(v)+(sign*v>0?14:-6)}" font-size="12" fill="${stroke}">${t}</text>`);
+  if(kind==='N') g+=`<text x="${(x0+x1)/2}" y="${mid-8}" font-size="12" fill="var(--mut)" text-anchor="middle">N ≡ 0</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+const FUN={N:fN,T:fT,M:fM,w:fW};
+const drawNote=`<div class="note">Drawn for F = l = EI = 1.</div>`;
+function notableTable(){ return `<table><tr><th>Point</th><th>s</th><th>M</th><th>T</th><th>w</th><th>φ = w′</th></tr>${DATA.notable.map(r=>`<tr><td><b>${r[0]}</b></td>${r.slice(1).map(c=>`<td>${tex(c)}</td>`).join('')}</tr>`).join('')}</table>` }
+function stepEntry(){ return `<div class="card row"><b>Step-by-step:</b><select><option>Equilibrium + elastic line (default)</option><option>PLV for a displacement…</option></select><button class="primary">Open stepper</button><span class="muted">opens the stepper (Reveal / Show details) for the chosen method</span></div>` }
+function header(){ return `<div class="card">${beam()}<div class="row"><span>${tex(DATA.degree)}</span><span class="muted">· results computed with: ${DATA.method}</span><span style="flex:1"></span><button>← Edit structure</button></div></div>` }
+const reactionsTex=()=>DATA.reactions.map(([k,v])=>tex(k+'='+v)).join(' &nbsp; ');
+
+/* A — stacked diagrams on a shared s axis, formula beside each */
+function VariantA(){ return header()+`<div class="card"><h2>Reactions</h2>${reactionsTex()}</div>`+
+  ['N','T','M','w'].map(k=>`<div class="card"><h2>${k==='w'?'Deflection w(s)':k+'(s)'}</h2><div class="diag"><div>${plot(FUN[k],k)}</div><div style="overflow-x:auto">${tex(DATA.formulas[k],true)}</div></div></div>`).join('')+
+  `<div class="card"><h2>Notable values</h2>${notableTable()}${drawNote}</div>`+stepEntry() }
+
+/* B — summary cards on top, one big diagram at a time in tabs, notable values for that diagram */
+let Btab='M';
+function VariantB(){
+  const cards=[['Reactions',reactionsTex()],['M min',tex(L`-Fl\ \text{at } B`)],['M max',tex(L`0`)],['|T| max',tex(L`F\ \text{on } (-l,0)`)],['w max',tex(L`\tfrac{4\sqrt3}{27}\tfrac{Fl^3}{EI}\ \text{at } s\approx0.845l`)],['w min',tex(L`-\tfrac{Fl^3}{EI}\ \text{at } A`)]];
+  const col={M:2,T:3,w:4,N:null}[Btab];
+  const rows=DATA.notable.map(r=>`<tr><td><b>${r[0]}</b></td><td>${tex(r[1])}</td><td>${col?tex(r[col]):tex('0')}</td>${Btab==='w'?`<td>${tex(r[5])}</td>`:''}</tr>`).join('');
+  return header()+`<div class="row" style="margin-bottom:12px">${cards.map(([k,v])=>`<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div>
+   <div class="card"><div class="tabs">${['N','T','M','w'].map(k=>`<button data-tab="${k}" class="${k===Btab?'on':''}">${k==='w'?'Deflection':k}</button>`).join('')}</div>
+   ${plot(FUN[Btab],Btab,{H:260})}${drawNote}
+   <div class="grid2" style="margin-top:10px"><div style="overflow-x:auto">${tex(DATA.formulas[Btab],true)}</div><div><table><tr><th>Point</th><th>s</th><th>${Btab==='w'?'w':Btab}</th>${Btab==='w'?'<th>φ</th>':''}</tr>${rows}</table></div></div></div>`+stepEntry() }
+function wireB(){ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{Btab=b.dataset.tab; render()}) }
+
+/* C — exam-sheet: all answers first (like the professor's sheet), then a 2×2 grid of compact diagrams */
+function VariantC(){
+  const ans=[...DATA.reactions.map(([k,v])=>k+'='+v), L`\varphi_A=w'(-l)=\tfrac76\tfrac{Fl^2}{EI}`, L`\varphi_B=w'(0)=\tfrac23\tfrac{Fl^2}{EI}`, L`\varphi_C=w'(2l)=-\tfrac13\tfrac{Fl^2}{EI}`, L`\varphi_D=w'(3l)=-\tfrac13\tfrac{Fl^2}{EI}`, L`w_A=-\tfrac{Fl^3}{EI}`, L`w_D=-\tfrac13\tfrac{Fl^3}{EI}`, L`M_{\min}=-Fl\ (B)`, L`w_{\max}=\tfrac{4\sqrt3}{27}\tfrac{Fl^3}{EI}`];
+  return header()+`<div class="card"><h2>Answers</h2><div class="answers">${ans.map(a=>`<div>${tex(a)}</div>`).join('')}</div></div>
+   <div class="grid2">${['M','T','N','w'].map(k=>`<div class="card"><h2>${k==='w'?'w(s)':k+'(s)'}</h2>${plot(FUN[k],k,{W:520,H:150})}<div style="overflow-x:auto;font-size:12px">${tex(DATA.formulas[k],true)}</div></div>`).join('')}</div>${drawNote}`+stepEntry() }
+
+/* ---------- switcher ---------- */
+const VARIANTS={A:['Stacked on shared s axis',VariantA,()=>{}],B:['Summary + tabs',VariantB,wireB],C:['Exam sheet',VariantC,()=>{}]}; const keys=Object.keys(VARIANTS);
+const cur=()=>{const v=new URLSearchParams(location.search).get('variant'); return keys.includes(v)?v:'A'};
+function go(d){const i=(keys.indexOf(cur())+d+keys.length)%keys.length; const u=new URL(location); u.searchParams.set('variant',keys[i]); history.replaceState(null,'',u); render()}
+function render(){ const v=cur(), [name,View,wire]=VARIANTS[v]; document.getElementById('app').innerHTML=View(); wire(); document.getElementById('vlabel').textContent=`${v} (${name})` }
+document.getElementById('prev').onclick=()=>go(-1); document.getElementById('next').onclick=()=>go(1);
+addEventListener('keydown',e=>{ if(e.target.closest('input,textarea,select')) return; if(e.key==='ArrowLeft') go(-1); if(e.key==='ArrowRight') go(1) });
+render();
+</script>
+</body>
+</html>
