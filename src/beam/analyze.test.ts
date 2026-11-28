@@ -65,6 +65,10 @@ describe('analyze: one-line validation messages', () => {
     expect(errorsOf([{ kind: 'pin', name: 'A', at: '0', imposed: { w: '-delta' } }, { kind: 'roller', name: 'B', at: '2*l' }]))
       .toEqual(['Imposed displacements are only for hyperstatic beams (this one is isostatic).']);
   });
+  it('two constraints with the same name', () => {
+    expect(errorsOf([{ kind: 'pin', name: '?', at: '0' }, { kind: 'roller', name: '?', at: '2*l' }]))
+      .toEqual(['2 constraints are named "?": give each constraint its own name.']);
+  });
   it('imposed displacement a constraint cannot prescribe', () => {
     expect(errorsOf([{ kind: 'fixed', name: 'A', at: '0' }, { kind: 'roller', name: 'B', at: '2*l', imposed: { phi: 'phi0' } }]))
       .toEqual(['Roller B cannot impose a rotation.']);
