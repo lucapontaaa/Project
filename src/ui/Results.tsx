@@ -8,7 +8,8 @@ import { describeAnalysis } from './Builder';
 import { Diagram, type Label } from './Diagram';
 import { plain } from './plain';
 import { Sketch } from './Sketch';
-import { RichText, Tex } from './Tex';
+import { Stepper } from './Stepper';
+import { Tex } from './Tex';
 
 /** Key values only: non-zero values at points (both sides of a jump) and inside-segment extremes of M. */
 function keyLabels(f: Piecewise, points: Scalar[], extra: { s: number; v: Scalar; text?: string }[] = []): Label[] {
@@ -65,20 +66,9 @@ export function Results({ beam, analysis, results, steps, method, onEdit }: {
       <div class="card row">
         <b>Step-by-step:</b>
         <select aria-label="Method"><option>{method} (default)</option></select>
-        <button class="primary" onClick={() => setShowSteps((v) => !v)}>{showSteps ? 'Hide steps' : 'Open stepper'}</button>
-        <span class="hint">The navigable stepper (Reveal / Show details) arrives with Build 8; for now all steps are listed.</span>
+        <button class="primary" onClick={() => setShowSteps((v) => !v)}>{showSteps ? 'Close stepper' : 'Open stepper'}</button>
       </div>
-      {showSteps && (
-        <div class="card steps">
-          {steps.map((s, i) => (
-            <div key={i} class="step">
-              <h3><span class="stepno">{i + 1}</span>{s.title}</h3>
-              {s.blocks.map((b, j) => (b.kind === 'text' ? <p key={j}><RichText text={b.text} /></p> : <div key={j} class="eq"><Tex display latex={b.latex} /></div>))}
-              {s.result && <div class="result"><Tex latex={s.result} /></div>}
-            </div>
-          ))}
-        </div>
-      )}
+      {showSteps && <Stepper steps={steps} />}
     </div>
   );
 }

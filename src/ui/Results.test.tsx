@@ -31,10 +31,12 @@ describe('Results page', () => {
     expect(diagramsShown(container)).toEqual(['M', 'T', 'N', 'w', 'u']);
   });
 
-  it('lists the steps when the stepper is opened', () => {
-    const { container } = show('prof-ex1-overhang-elastic-line');
+  it('opens the stepper on step 1', () => {
+    show('prof-ex1-overhang-elastic-line');
     fireEvent.click(screen.getByRole('button', { name: 'Open stepper' }));
-    expect([...container.querySelectorAll('.step h3')].map((h) => h.textContent)).toContain('2Reactions (cardinal equations)');
+    expect(screen.getByText('Step 1 of 8')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Close stepper' }));
+    expect(screen.queryByText('Step 1 of 8')).toBeNull();
   });
 
   it('goes back to the builder', () => {
