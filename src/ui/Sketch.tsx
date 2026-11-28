@@ -1,10 +1,12 @@
 // Read-only live sketch of a beam: supports, hinges, loads, ticks of s relative to its origin.
 import type { Beam } from '../beam';
-import { Scalar } from '../algebra';
+import type { Scalar } from '../algebra';
+import type { Reaction } from '../mechanics';
+import { plain } from './plain';
 
 const W = 860, H = 220, X0 = 50, X1 = W - 50, Y = 110;
 
-export function Sketch({ beam }: { beam: Beam }) {
+export function Sketch({ beam, reactions }: { beam: Beam; reactions?: Reaction[] }) {
   const a = beam.from.evaluate(), b = beam.to.evaluate();
   const X = (s: number) => X0 + ((s - a) / (b - a)) * (X1 - X0);
   const els: preact.JSX.Element[] = [];
@@ -24,7 +26,7 @@ export function Sketch({ beam }: { beam: Beam }) {
   for (const l of beam.loads) {
     if (l.kind !== 'dforce' && l.kind !== 'dcouple') continue;
     const xa = X(l.from.evaluate()), xb = X(l.to.evaluate());
-    const label = latexish(l.value);
+    const label = plain(l.value);
     if (l.kind === 'dforce') {
       const [dx, dy] = dirVec(l.dir);
       const n = Math.max(3, Math.round((xb - xa) / 28));
@@ -65,12 +67,31 @@ export function Sketch({ beam }: { beam: Beam }) {
       const [dx, dy] = dirVec(l.dir);
       const tip = [x - dx * 4, Y - dy * 4 - (dy > 0 ? 4 : dy < 0 ? -4 : 0)];
       els.push(<Arrow key={key()} x1={tip[0] - dx * 48} y1={tip[1] - dy * 48} x2={tip[0]} y2={tip[1]} w={2.2} />);
-      els.push(<text key={key()} x={tip[0] - dx * 56} y={tip[1] - dy * 56 + (dy < 0 ? 12 : -2)} font-size="13" text-anchor="middle" fill="var(--load)">{latexish(l.value.evaluate() < 0 ? l.value.neg() : l.value)}</text>);
+      els.push(<text key={key()} x={tip[0] - dx * 56} y={tip[1] - dy * 56 + (dy < 0 ? 12 : -2)} font-size="13" text-anchor="middle" fill="var(--load)">{plain(l.value.evaluate() < 0 ? l.value.neg() : l.value)}</text>);
     }
     if (l.kind === 'couple') {
       const x = X(l.at.evaluate()) + (l.side === 'left' ? -10 : l.side === 'right' ? 10 : 0);
       els.push(<Arc key={key()} cx={x} cy={Y} r={16} cw={l.value.evaluate() < 0} w={2} />);
-      els.push(<text key={key()} x={x} y={Y - 24} font-size="13" text-anchor="middle" fill="var(--load)">{latexish(l.value.evaluate() < 0 ? l.value.neg() : l.value)}</text>);
+      els.push(<text key={key()} x={x} y={Y - 24} font-size="13" text-anchor="middle" fill="var(--load)">{plain(l.value.evaluate() < 0 ? l.value.neg() : l.value)}</text>);
+    }
+  }
+  for (const r of reactions ?? []) {
+    const v = r.value.evaluate();
+    if (Math.abs(v) < 1e-12) continue;
+    const x = X(r.at.evaluate());
+    const label = plain(v < 0 ? r.value.neg() : r.value);
+    if (r.comp === 'R2') {
+      const up = v > 0;
+      const y0 = up ? Y + 72 : Y + 40, y1 = up ? Y + 40 : Y + 72;
+      els.push(<Arrow key={key()} x1={x} y1={y0} x2={x} y2={y1} w={2} color="var(--acc)" />);
+      els.push(<text key={key()} x={x + 7} y={Y + 62} font-size="12" fill="var(--acc)">{label}</text>);
+    } else if (r.comp === 'R1') {
+      const right = v > 0;
+      els.push(<Arrow key={key()} x1={right ? x - 46 : x - 6} y1={Y + 14} x2={right ? x - 6 : x - 46} y2={Y + 14} w={2} color="var(--acc)" />);
+      els.push(<text key={key()} x={x - 26} y={Y + 30} font-size="12" text-anchor="middle" fill="var(--acc)">{label}</text>);
+    } else {
+      els.push(<Arc key={key()} cx={x} cy={Y} r={24} cw={v < 0} w={2} color="var(--acc)" />);
+      els.push(<text key={key()} x={x} y={Y - 32} font-size="12" text-anchor="middle" fill="var(--acc)">{label}</text>);
     }
   }
   els.push(<text key={key()} x={X1} y={Y - 6} font-size="11" fill="var(--mut)" text-anchor="end">x₁ →</text>);
@@ -78,10 +99,6 @@ export function Sketch({ beam }: { beam: Beam }) {
   return <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Beam sketch" style={{ width: '100%', height: 'auto', display: 'block' }}>{els}</svg>;
 }
 
-/** Plain-text label for a Scalar (the sketch avoids KaTeX). */
-function latexish(x: Scalar): string {
-  return x.toLatex().replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '$1/$2').replace(/\^\{2\}/g, '²').replace(/\\sqrt\{2\}/g, '√2').replace(/[{}\\]/g, '');
-}
 const fmt = (t: number) => {
   if (t === 0) return '0';
   const n = Math.round(t * 2);
@@ -92,21 +109,21 @@ function dirVec(deg: number): [number, number] {
   const r = (deg * Math.PI) / 180;
   return [Math.cos(r), -Math.sin(r)];
 }
-function Arrow({ x1, y1, x2, y2, w }: { x1: number; y1: number; x2: number; y2: number; w: number }) {
+function Arrow({ x1, y1, x2, y2, w, color = 'var(--load)' }: { x1: number; y1: number; x2: number; y2: number; w: number; color?: string }) {
   const a = Math.atan2(y2 - y1, x2 - x1), h = 8;
   return (
     <g>
-      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--load)" stroke-width={w} />
-      <path d={`M${x2} ${y2} L${x2 - h * Math.cos(a - 0.4)} ${y2 - h * Math.sin(a - 0.4)} L${x2 - h * Math.cos(a + 0.4)} ${y2 - h * Math.sin(a + 0.4)} Z`} fill="var(--load)" />
+      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} stroke-width={w} />
+      <path d={`M${x2} ${y2} L${x2 - h * Math.cos(a - 0.4)} ${y2 - h * Math.sin(a - 0.4)} L${x2 - h * Math.cos(a + 0.4)} ${y2 - h * Math.sin(a + 0.4)} Z`} fill={color} />
     </g>
   );
 }
-function Arc({ cx, cy, r, cw, w = 1.5 }: { cx: number; cy: number; r: number; cw: boolean; w?: number }) {
+function Arc({ cx, cy, r, cw, w = 1.5, color = 'var(--load)' }: { cx: number; cy: number; r: number; cw: boolean; w?: number; color?: string }) {
   const s = cw ? 1 : -1;
   return (
     <g>
-      <path d={`M${cx - r} ${cy} A${r} ${r} 0 1 ${cw ? 1 : 0} ${cx} ${cy - r * s}`} fill="none" stroke="var(--load)" stroke-width={w} />
-      <path d={`M${cx} ${cy - r * s} l${cw ? -7 : 7} -4 l0 8 Z`} fill="var(--load)" />
+      <path d={`M${cx - r} ${cy} A${r} ${r} 0 1 ${cw ? 1 : 0} ${cx} ${cy - r * s}`} fill="none" stroke={color} stroke-width={w} />
+      <path d={`M${cx} ${cy - r * s} l${cw ? -7 : 7} -4 l0 8 Z`} fill={color} />
     </g>
   );
 }

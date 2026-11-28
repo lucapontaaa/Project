@@ -19,3 +19,11 @@ tr.bad td { background: color-mix(in srgb, var(--load) 8%, transparent); }
 .msg { font-size: 13px; } .msg.err { color: var(--load); } .msg.ok { color: var(--ok); }
 .hint { color: var(--mut); font-size: 12px; }
 code { font-size: 12px; }
+h2 { font-size: 15px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 0 0 6px; display: flex; align-items: center; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+.grid2 .card { margin-bottom: 0; }
+.answers { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 16px; }
+.formula { overflow-x: auto; font-size: 13px; }
+.steps .step { margin-bottom: 16px; } .steps .eq { overflow-x: auto; margin-left: 32px; } .steps p { margin: 4px 0 4px 32px; }
+.result { margin: 6px 0 0 32px; padding: 6px 10px; border-left: 3px solid var(--ok); background: color-mix(in srgb, var(--ok) 8%, transparent); border-radius: 4px; overflow-x: auto; }
+.stepno { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: var(--acc); color: #fff; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; margin-right: 8px; }
