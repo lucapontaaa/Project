@@ -91,13 +91,13 @@ describe('method (a): applicability', () => {
   });
 });
 
-describe('method (a): constraints without names', () => {
-  it('places each reaction at its own constraint even when names repeat', () => {
+describe('method (a): constraints without distinct names', () => {
+  it('is refused with the analyze message (names identify reactions)', () => {
     const c = catalogue.cases.find((x: { id: string }) => x.id === 'prof-ex1-overhang-elastic-line');
     const beam = beamFromCatalogue(c.beam);
     beam.constraints.forEach((k) => { k.name = '?'; });
     const r = solveMethodA(beam);
-    expect(r.ok).toBe(true);
-    if (r.ok) expect(r.results.M.at(parseScalar('l'), 'left').equals(parseScalar('-F*l/2'))).toBe(true);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toMatch(/own name/);
   });
 });

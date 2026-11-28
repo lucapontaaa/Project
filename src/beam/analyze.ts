@@ -57,6 +57,10 @@ function validate(beam: Beam): string[] {
   for (let i = 0; i < cs.length; i++)
     for (let j = i + 1; j < cs.length; j++)
       if (same(cs[i].at, cs[j].at)) errs.push(`Two constraints at ${at(cs[i].at)} (${cs[i].name} and ${cs[j].name}): only one per point.`);
+  const names = new Map<string, number>();
+  for (const c of cs) names.set(c.name, (names.get(c.name) ?? 0) + 1);
+  for (const [name, count] of names)
+    if (count > 1) errs.push(`${count} constraints are named "${name}": give each constraint its own name.`);
   const hs = beam.hinges;
   for (let i = 0; i < hs.length; i++)
     for (let j = i + 1; j < hs.length; j++) if (same(hs[i].at, hs[j].at)) errs.push(`Two internal hinges at ${at(hs[i].at)}.`);

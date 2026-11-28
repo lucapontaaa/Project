@@ -1,5 +1,4 @@
 // Results page, variant C of the prototype ("exam sheet"): header, Answers, 2×2 diagrams, step-by-step entry.
-import { useState } from 'preact/hooks';
 import type { Piecewise, Scalar } from '../algebra';
 import type { Analysis, Beam } from '../beam';
 import type { Results as R, Step } from '../methods';
@@ -8,7 +7,7 @@ import { describeAnalysis } from './Builder';
 import { Diagram, type Label } from './Diagram';
 import { plain } from './plain';
 import { Sketch } from './Sketch';
-import { Stepper } from './Stepper';
+import { MethodPanel } from './MethodPanel';
 import { Tex } from './Tex';
 
 /** Key values only: non-zero values at points (both sides of a jump) and inside-segment extremes of M. */
@@ -26,10 +25,9 @@ function keyLabels(f: Piecewise, points: Scalar[], extra: { s: number; v: Scalar
   return out;
 }
 
-export function Results({ beam, analysis, results, steps, method, onEdit }: {
-  beam: Beam; analysis: Analysis; results: R; steps: Step[]; method: string; onEdit: () => void;
+export function Results({ beam, analysis, results, method, onEdit }: {
+  beam: Beam; analysis: Analysis; results: R; steps?: Step[]; method: string; onEdit: () => void;
 }) {
-  const [showSteps, setShowSteps] = useState(false);
   const names = pointNames(beam, results.points);
   const ans = answers(beam, results);
   const mExtremes = results.notable.filter((n) => n.label === 'M extreme').map((n) => ({ s: n.s.evaluate(), v: results.M.at(n.s, 'left') }));
@@ -63,12 +61,7 @@ export function Results({ beam, analysis, results, steps, method, onEdit }: {
       </div>
       <p class="hint">Diagrams drawn for F = q = m = l = EI = EA = 1. M is drawn on the side of the tensioned fibres.</p>
 
-      <div class="card row">
-        <b>Step-by-step:</b>
-        <select aria-label="Method"><option>{method} (default)</option></select>
-        <button class="primary" onClick={() => setShowSteps((v) => !v)}>{showSteps ? 'Close stepper' : 'Open stepper'}</button>
-      </div>
-      {showSteps && <Stepper steps={steps} />}
+      <MethodPanel beam={beam} analysis={analysis} />
     </div>
   );
 }
