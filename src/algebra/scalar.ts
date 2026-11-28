@@ -85,8 +85,20 @@ export class Scalar {
 
   isZero() { return this.terms.size === 0; }
   equals(o: Scalar) { return this.sub(o).isZero(); }
-  /** Single-term scalars only: is the term a plain number (no symbols)? */
+  /** True when every term is a plain number (no symbols); zero counts as constant. */
   isConstant() { return [...this.terms.keys()].every((k) => expsOf(k).every((x) => x === 0)); }
+  /** True for a non-zero number × monomial (the only kind of divisor this engine allows). */
+  isSingleTerm() { return this.terms.size === 1; }
+  /** For a constant scalar a + b√2, its rational parts; null when symbols are present. */
+  constantParts(): { a: Rational; b: Rational } | null {
+    if (!this.isConstant()) return null;
+    const c = [...this.terms.values()][0] ?? Root2.ZERO;
+    return { a: c.a, b: c.b };
+  }
+  /** Build a + b√2 from rational parts. */
+  static fromParts(a: Rational, b: Rational): Scalar {
+    return Scalar.from([[keyOf(new Array(NSYM).fill(0)), new Root2(a, b)]]);
+  }
 
   evaluate(values: Partial<Record<Sym, number>> = {}): number {
     let sum = 0;
