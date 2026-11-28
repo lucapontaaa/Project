@@ -23,7 +23,7 @@ describe('Method panel', () => {
     const beam = beamOf('derived-propped-cantilever-q');
     const { container } = render(<MethodPanel beam={beam} analysis={analyze(beam)} />);
     const sel = screen.getByLabelText('Method') as HTMLSelectElement;
-    expect([...sel.options].map((o) => o.textContent)).toEqual(['4th-order elastic line (default)', 'Elastic line with redundants']);
+    expect([...sel.options].map((o) => o.textContent)).toEqual(['4th-order elastic line (default)', 'Elastic line with redundants', 'PLV — method of forces']);
     fireEvent.change(sel, { target: { value: 'd' } });
     expect((screen.getByLabelText('Redundant X1') as HTMLSelectElement).value).toBe('B:R2');
     fireEvent.click(screen.getByRole('button', { name: 'Open stepper' }));
@@ -42,5 +42,18 @@ describe('Method panel', () => {
     expect(results(container)).toContain('X_{1} = \\mathcal{M}_{A}');
     fireEvent.change(screen.getByLabelText('Redundant X1'), { target: { value: 'A:R1' } });
     expect(screen.getByRole('alert').textContent).toMatch(/primary structure is labile/);
+  });
+});
+
+describe('Method panel: PLV method of forces', () => {
+  it('uses the same redundant picker and shows the flexibility step', () => {
+    const beam = beamOf('derived-propped-cantilever-q');
+    const { container } = render(<MethodPanel beam={beam} analysis={analyze(beam)} />);
+    fireEvent.change(screen.getByLabelText('Method'), { target: { value: 'e' } });
+    expect((screen.getByLabelText('Redundant X1') as HTMLSelectElement).value).toBe('B:R2');
+    fireEvent.click(screen.getByRole('button', { name: 'Open stepper' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show all steps' }));
+    expect(titles(container)).toContain('4Flexibility coefficients (PLV)');
+    expect(results(container)).toContain('X_{1} = \\frac{3}{8}ql');
   });
 });

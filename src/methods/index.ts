@@ -2,5 +2,6 @@
 export { solveMethodA } from './methodA';
 export { solveMethodC } from './methodC';
 export { defaultRedundants, solveMethodD } from './methodD';
-export type { Redundant } from './methodD';
+export { solveMethodE } from './methodE';
+export type { Redundant } from './primary';
 export type { Block, MethodOutcome, Results, Step } from './types';
