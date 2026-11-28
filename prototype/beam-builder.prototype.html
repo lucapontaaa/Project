@@ -1,0 +1,281 @@
+<!doctype html>
+<!--
+  PROTOTYPE — throwaway. Answers the wayfinder ticket "Beam builder UI" (#5):
+  "How should building a beam feel?"
+  Three structurally different builders, switchable via ?variant=A|B|C and the bottom bar (or ← →).
+  A = canvas + tool palette, B = table/form, C = text notation (course-style).
+  No solver: "Confirm structure" only shows the model and rough checks.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beam builder prototype</title>
+<style>
+  :root { --bg:#fafaf7; --fg:#1d1d1f; --mut:#6b6b70; --line:#d8d8d2; --acc:#2a62d4; --load:#c4372b; --sup:#1d1d1f; --ok:#1f7a3a; --warn:#b26a00; --card:#fff; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#17171a; --fg:#ececee; --mut:#9a9aa2; --line:#34343a; --acc:#6d9bff; --load:#ff7a6b; --sup:#ececee; --ok:#5fd08a; --warn:#ffb84d; --card:#202024; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 system-ui, -apple-system, sans-serif; padding:16px 16px 90px; }
+  h1 { font-size:18px; margin:0 0 4px; } .sub { color:var(--mut); margin:0 0 14px; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:12px; }
+  label { color:var(--mut); font-size:12px; display:block; }
+  input, select, textarea, button { font:inherit; color:inherit; }
+  input, select, textarea { background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:4px 6px; }
+  input.s { width:70px; } input.c { width:56px; }
+  button { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:5px 10px; cursor:pointer; }
+  button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  button.primary { background:var(--ok); color:#fff; border-color:var(--ok); font-weight:600; }
+  svg { width:100%; height:auto; display:block; }
+  .grid { display:grid; grid-template-columns: 1fr 300px; gap:12px; }
+  @media (max-width: 900px) { .grid { grid-template-columns:1fr; } }
+  table { border-collapse:collapse; width:100%; } td, th { border-bottom:1px solid var(--line); padding:5px 4px; text-align:left; vertical-align:middle; } th { color:var(--mut); font-weight:500; font-size:12px; }
+  .compass { display:grid; grid-template-columns:repeat(3, 30px); gap:2px; } .compass button { padding:2px; width:30px; height:28px; }
+  .msg { font-size:13px; } .msg.err { color:var(--load); } .msg.warn { color:var(--warn); } .msg.ok { color:var(--ok); }
+  pre { background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px; overflow:auto; max-height:260px; font-size:12px; margin:0; }
+  textarea { width:100%; min-height:260px; font-family: ui-monospace, Menlo, monospace; font-size:13px; }
+  #switcher { position:fixed; left:50%; bottom:14px; transform:translateX(-50%); background:#111; color:#fff; border-radius:999px; padding:6px 10px; display:flex; gap:10px; align-items:center; box-shadow:0 4px 18px rgba(0,0,0,.35); z-index:9; font-size:13px; }
+  #switcher button { background:#333; color:#fff; border:0; border-radius:999px; width:28px; height:28px; padding:0; }
+  .hint { color:var(--mut); font-size:12px; }
+  .sel { outline:2px dashed var(--acc); }
+</style>
+</head>
+<body>
+<h1>Beam builder — prototype</h1>
+<p class="sub">Throwaway prototype for the ticket <em>Beam builder UI</em>. Flip between variants with the bar at the bottom (or ← →). Lengths are in units of <i>l</i>.</p>
+<div id="app"></div>
+<div id="switcher"><button id="prev" title="Previous variant">‹</button><span id="vlabel"></span><button id="next" title="Next variant">›</button></div>
+
+<script>
+/* ---------- tiny exact rationals (prototype only) ---------- */
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1}
+function R(n,d=1){ if(d<0){n=-n;d=-d} const g=gcd(n,d); return {n:n/g,d:d/g} }
+function parseR(str){ // "3/2", "3l/2", "-l", "2", "0.5", "l/4"
+  if(str==null) return null; let t=String(str).replace(/\s+/g,'').replace(/l/g,'');
+  if(t===''||t==='+') t='1'; if(t==='-') t='-1';
+  t=t.replace(/^(-?)\//,'$11/');
+  let m=t.match(/^(-?\d+(?:\.\d+)?)(?:\/(\d+))?$/); if(!m) return null;
+  let num=m[1], den=m[2]?+m[2]:1;
+  if(num.includes('.')){const k=num.split('.')[1].length; return R(Math.round(+num*10**k), den*10**k)}
+  return R(+num, den);
+}
+const rv=r=>r.n/r.d, radd=(a,b)=>R(a.n*b.d+b.n*a.d,a.d*b.d), rsub=(a,b)=>R(a.n*b.d-b.n*a.d,a.d*b.d), req=(a,b)=>a.n===b.n&&a.d===b.d;
+function rstr(r, unit=''){ if(r.n===0) return '0'; const s=r.n<0?'−':''; const n=Math.abs(r.n);
+  if(r.d===1) return s+(n===1&&unit?'':n)+unit; return s+(n===1&&unit?'':n)+unit+'/'+r.d }
+
+/* ---------- shared model ---------- */
+const SYMS = { force:['F','ql','m/l'], dforce:['q','F/l'], couple:['Fl','ql²','m','M'], dcouple:['m','q l','F'] };
+const KINDS = { fixed:'Fixed support', pin:'Pin', roller:'Roller', hinge:'Internal hinge', force:'Force', couple:'Couple', dforce:'Distributed force', dcouple:'Distributed couple' };
+const STRUCT = ['fixed','pin','roller','hinge'];
+const DIRS = ['→ (e₁)','↗','↑ (e₂)','↖','← (−e₁)','↙','↓ (−e₂)','↘']; // index*45°
+let uid=1;
+let model = { L:'4', origin:'0', items:[
+  {id:uid++, kind:'pin', s:'1'}, {id:uid++, kind:'roller', s:'3'},
+  {id:uid++, kind:'force', s:'0', coef:'1', sym:'F', dir:6},
+  {id:uid++, kind:'dforce', s:'1', s2:'3', coef:'1', sym:'q', dir:6},
+]};
+// positions are stored ABSOLUTE from the left end (units of l). The UI shows s relative to the chosen origin.
+const absToS = a => rsub(a, parseR(model.origin)||R(0));
+const sToAbs = s => radd(s, parseR(model.origin)||R(0));
+
+function check(){
+  const out=[]; const L=parseR(model.L);
+  if(!L||rv(L)<=0) out.push(['err','Length must be a positive multiple of l.']);
+  const pts={};
+  for(const it of model.items){
+    const a=parseR(it.s); if(!a){out.push(['err',`${KINDS[it.kind]}: position "${it.s}" is not a valid multiple of l.`]);continue}
+    if(L&&(rv(a)<0||rv(a)>rv(L))) out.push(['err',`${KINDS[it.kind]} at s = ${rstr(absToS(a),'l')} is outside the beam.`]);
+    if(it.kind==='dforce'||it.kind==='dcouple'){const b=parseR(it.s2); if(!b||rv(b)<=rv(a)) out.push(['err',`${KINDS[it.kind]}: end must be after start.`]); else if(L&&rv(b)>rv(L)) out.push(['err',`${KINDS[it.kind]} ends outside the beam.`])}
+    if(STRUCT.includes(it.kind)){const k=rstr(a); if(pts[k]) out.push(['err',`Two structural elements at s = ${rstr(absToS(a),'l')} (${KINDS[pts[k]]} and ${KINDS[it.kind]}): only one per point.`]); else pts[k]=it.kind}
+    if((it.kind!=='hinge'&&!STRUCT.includes(it.kind))&&!parseR(it.coef)) out.push(['err',`${KINDS[it.kind]}: coefficient "${it.coef}" is not a rational number.`]);
+  }
+  for(const it of model.items){ if(it.kind==='couple'){const a=parseR(it.s); if(a&&pts[rstr(a)]==='hinge'&&!it.side) out.push(['err',`Couple on the internal hinge at s = ${rstr(absToS(a),'l')}: choose left or right side.`])}}
+  const reac=model.items.reduce((n,i)=>n+({fixed:3,pin:2,roller:1}[i.kind]||0),0), hinges=model.items.filter(i=>i.kind==='hinge').length;
+  const deg=reac-3-hinges;
+  out.push([deg<0?'err':deg>2?'warn':'ok', `Rough count (prototype only — the site will use the exact rank): ${reac} reactions − 3 − ${hinges} hinge(s) = ${deg}` + (deg<0?' → labile':deg===0?' → isostatic (if not labile)':deg>2?' → beyond degree 2, out of scope':` → hyperstatic degree ${deg} (if not labile)`)]);
+  if(!model.items.some(i=>i.kind==='fixed'||i.kind==='pin')) out.push(['warn','No constraint along e₁ (only rollers): the real site will report this as labile.']);
+  return out;
+}
+function loadLabel(it){ const c=parseR(it.coef)||R(1); const sign=c.n<0?'−':''; const a=R(Math.abs(c.n),c.d);
+  const co = (a.n===1&&a.d===1)?'':(a.d===1?a.n:a.n+'/'+a.d); return sign+co+it.sym }
+
+/* ---------- shared sketch (SVG) ---------- */
+function sketch(opts={}){
+  const L=parseR(model.L); const Lv=L&&rv(L)>0?rv(L):4; const W=860, H=230, x0=50, x1=W-50, y=120; const sc=(x1-x0)/Lv;
+  const X=a=>x0+rv(a)*sc; let g='';
+  // ticks every l/2 with s relative to origin
+  for(let k=0;k<=Lv*2+1e-9;k++){const a=R(k,2); const xx=X(a); g+=`<line x1="${xx}" y1="${y+52}" x2="${xx}" y2="${y+58}" stroke="var(--mut)"/>`; if(k%2===0||Lv<=3) g+=`<text x="${xx}" y="${y+72}" font-size="11" text-anchor="middle" fill="var(--mut)">${rstr(absToS(a),'l')}</text>`}
+  g+=`<line x1="${x0}" y1="${y+55}" x2="${x1}" y2="${y+55}" stroke="var(--line)"/>`;
+  const o=parseR(model.origin); if(o) g+=`<text x="${X(o)}" y="${y+88}" font-size="11" text-anchor="middle" fill="var(--acc)">s = 0</text><path d="M${X(o)-5} ${y+78} L${X(o)} ${y+74} L${X(o)+5} ${y+78}" stroke="var(--acc)" fill="none"/>`;
+  // distributed first (behind)
+  for(const it of model.items){ if(it.kind!=='dforce'&&it.kind!=='dcouple') continue; const a=parseR(it.s), b=parseR(it.s2); if(!a||!b) continue;
+    const xa=X(a), xb=X(b), sel=opts.sel===it.id?' class="sel"':'';
+    if(it.kind==='dforce'){ const ang=it.dir*Math.PI/4, dx=Math.cos(ang), dy=-Math.sin(ang); const n=Math.max(3,Math.round((xb-xa)/28));
+      g+=`<g data-id="${it.id}"${sel} style="cursor:pointer">`;
+      const top = dy>0?y-52:(dy<0?y+8:y-40);
+      for(let i=0;i<=n;i++){const xx=xa+(xb-xa)*i/n; const tx=xx, ty=dy>0?y-6:(dy<0?y+6:y-20); g+=arrow(tx-dx*30,ty-dy*30,tx,ty,'var(--load)',1.2)}
+      const by = dy>0? y-36 : dy<0? y+36 : y-20; if(Math.abs(dy)>0.1) g+=`<line x1="${xa-dx*30*(dy>0?1:1)}" y1="${by}" x2="${xb-dx*30}" y2="${by}" stroke="var(--load)"/>`;
+      g+=`<rect x="${Math.min(xa,xb)-4}" y="${y-60}" width="${Math.abs(xb-xa)+8}" height="${dy<0?110:64}" fill="transparent"/>`;
+      g+=`<text x="${(xa+xb)/2}" y="${dy<0?y+56:y-62}" font-size="13" text-anchor="middle" fill="var(--load)">${loadLabel(it)} ${DIRS[it.dir].split(' ')[0]}</text></g>`;
+    } else { g+=`<g data-id="${it.id}"${sel} style="cursor:pointer"><rect x="${xa}" y="${y-30}" width="${xb-xa}" height="22" fill="var(--load)" opacity=".12"/>`;
+      const n=Math.max(2,Math.round((xb-xa)/40)); for(let i=0;i<n;i++){const cx=xa+(xb-xa)*(i+.5)/n; g+=arc(cx,y-19,7,it.coef&&parseR(it.coef)&&parseR(it.coef).n<0,'var(--load)')}
+      g+=`<text x="${(xa+xb)/2}" y="${y-38}" font-size="13" text-anchor="middle" fill="var(--load)">${loadLabel(it)} (couple/length)</text></g>`; }
+  }
+  g+=`<line x1="${x0}" y1="${y}" x2="${X(R(Lv*1000|0,1000))}" y2="${y}" stroke="var(--fg)" stroke-width="5" stroke-linecap="round" data-beam="1"/>`;
+  for(const it of model.items){ const a=parseR(it.s); if(!a) continue; const xx=X(a), sel=opts.sel===it.id?' class="sel"':'';
+    let s='';
+    if(it.kind==='pin') s=`<path d="M${xx} ${y+3} L${xx-12} ${y+24} L${xx+12} ${y+24} Z" fill="none" stroke="var(--sup)" stroke-width="1.6"/>${hatch(xx,y+24)}`;
+    if(it.kind==='roller') s=`<path d="M${xx} ${y+3} L${xx-12} ${y+20} L${xx+12} ${y+20} Z" fill="none" stroke="var(--sup)" stroke-width="1.6"/><circle cx="${xx-6}" cy="${y+25}" r="4" fill="none" stroke="var(--sup)"/><circle cx="${xx+6}" cy="${y+25}" r="4" fill="none" stroke="var(--sup)"/>${hatch(xx,y+30)}`;
+    if(it.kind==='fixed'){ s=`<line x1="${xx}" y1="${y-24}" x2="${xx}" y2="${y+24}" stroke="var(--sup)" stroke-width="2.5"/>`; const left = rv(a)<Lv/2; for(let k=-20;k<=20;k+=8) s+=`<line x1="${xx}" y1="${y+k}" x2="${xx+(left?-8:8)}" y2="${y+k+8}" stroke="var(--sup)"/>` }
+    if(it.kind==='hinge') s=`<circle cx="${xx}" cy="${y}" r="6" fill="var(--bg)" stroke="var(--sup)" stroke-width="2"/>`;
+    if(it.kind==='force'){ const ang=it.dir*Math.PI/4, dx=Math.cos(ang), dy=-Math.sin(ang); const tip=[xx-dx*4,y-dy*4-(dy>0?4:dy<0?-4:0)]; s=arrow(tip[0]-dx*48,tip[1]-dy*48,tip[0],tip[1],'var(--load)',2.2)+`<text x="${tip[0]-dx*56}" y="${tip[1]-dy*56+(dy<0?12:-2)}" font-size="13" text-anchor="middle" fill="var(--load)">${loadLabel(it)}</text>` }
+    if(it.kind==='couple'){ const neg=parseR(it.coef)&&parseR(it.coef).n<0; const off = it.side==='left'?-10:it.side==='right'?10:0; s=arc(xx+off,y,16,neg,'var(--load)',2)+`<text x="${xx+off}" y="${y-24}" font-size="13" text-anchor="middle" fill="var(--load)">${loadLabel(it)}${it.side?' ('+it.side+')':''}</text>` }
+    g+=`<g data-id="${it.id}"${sel} style="cursor:pointer">${s}<rect x="${xx-14}" y="${y-30}" width="28" height="60" fill="transparent"/></g>`;
+  }
+  if(opts.ghost!=null) g+=`<line x1="${X(opts.ghost)}" y1="${y-40}" x2="${X(opts.ghost)}" y2="${y+40}" stroke="var(--acc)" stroke-dasharray="4 3"/>`;
+  if(opts.pending!=null) g+=`<line x1="${X(opts.pending)}" y1="${y-40}" x2="${X(opts.pending)}" y2="${y+40}" stroke="var(--load)" stroke-dasharray="2 2"/><text x="${X(opts.pending)}" y="${y-44}" font-size="11" text-anchor="middle" fill="var(--load)">start</text>`;
+  g+=`<text x="${x1}" y="${y-6}" font-size="11" fill="var(--mut)" text-anchor="end">x₁ →</text>`;
+  return {svg:`<svg viewBox="0 0 ${W} ${H}" id="sk">${g}</svg>`, X, x0, sc, Lv};
+}
+function arrow(x1,y1,x2,y2,c,w=1.5){const a=Math.atan2(y2-y1,x2-x1),h=8;return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}"/><path d="M${x2} ${y2} L${x2-h*Math.cos(a-.4)} ${y2-h*Math.sin(a-.4)} L${x2-h*Math.cos(a+.4)} ${y2-h*Math.sin(a+.4)} Z" fill="${c}"/>`}
+function arc(cx,cy,r,cw,c,w=1.5){ // ccw positive: arrowhead at end
+  const s=cw?1:-1; const p=`M${cx-r} ${cy} A${r} ${r} 0 1 ${cw?1:0} ${cx} ${cy-r*s}`; const ex=cx, ey=cy-r*s; const hx=cw?-7:7;
+  return `<path d="${p}" fill="none" stroke="${c}" stroke-width="${w}"/><path d="M${ex} ${ey} l${hx} ${-4} l0 8 Z" fill="${c}"/>` }
+function hatch(x,y){let s=`<line x1="${x-16}" y1="${y}" x2="${x+16}" y2="${y}" stroke="var(--sup)"/>`;for(let k=-14;k<=14;k+=7) s+=`<line x1="${x+k}" y1="${y}" x2="${x+k-6}" y2="${y+6}" stroke="var(--sup)"/>`;return s}
+
+function statePanel(){
+  const msgs=check().map(([k,t])=>`<div class="msg ${k}">• ${t}</div>`).join('');
+  const sm=model.items.map(i=>{const o={kind:i.kind,s:rstr(absToS(parseR(i.s)||R(0)),'l')}; if(i.s2) o.s2=rstr(absToS(parseR(i.s2)||R(0)),'l'); if(i.coef!=null){o.value=loadLabel(i)} if(i.dir!=null) o.dir=(i.dir*45)+'°'; if(i.side) o.side=i.side; return o});
+  return `<div class="card"><b>Checks</b>${msgs}</div><div class="card"><b>Model (what the solver would receive)</b><pre>${JSON.stringify({length:model.L+'l', origin_at_abs:model.origin+'l', items:sm},null,1)}</pre></div>`;
+}
+function confirmBtn(){ return `<button class="primary" id="confirm">Confirm structure</button> <span id="cmsg" class="msg"></span>` }
+function wireConfirm(){ const b=document.getElementById('confirm'); if(b) b.onclick=()=>{const errs=check().filter(c=>c[0]==='err'); document.getElementById('cmsg').innerHTML = errs.length?`<span class="msg err">Fix ${errs.length} problem(s) first.</span>`:`<span class="msg ok">Structure confirmed → (the real site would now show reactions, N/T/M, deflection).</span>`} }
+function globalBar(){ // length + origin, shared
+  const structPts=[...new Set(['0',model.L,...model.items.filter(i=>STRUCT.includes(i.kind)).map(i=>i.s)])].filter(x=>parseR(x)).sort((a,b)=>rv(parseR(a))-rv(parseR(b)));
+  return `<div class="row"><div><label>Beam length</label><input class="s" id="gL" value="${model.L}"> l</div>
+   <div><label>Origin of s (absolute position)</label><select id="gO">${structPts.map(p=>`<option value="${p}" ${p===model.origin?'selected':''}>${p==='0'?'left end':'at '+rstr(parseR(p),'l')+' from left'}</option>`).join('')}</select></div></div>`;
+}
+function wireGlobal(){ const L=document.getElementById('gL'); if(L) L.onchange=e=>{model.L=e.target.value; render()}; const O=document.getElementById('gO'); if(O) O.onchange=e=>{model.origin=e.target.value; render()} }
+
+/* ---------- Variant A: canvas + palette ---------- */
+let A = { tool:null, sel:null, step:'1/2', pending:null };
+function VariantA(){
+  const {svg}=sketch({sel:A.sel, pending:A.pending});
+  const tools=Object.keys(KINDS).map(k=>`<button data-tool="${k}" class="${A.tool===k?'on':''}">${KINDS[k]}</button>`).join(' ');
+  const it=model.items.find(i=>i.id===A.sel);
+  return `<div class="grid"><div>
+    <div class="card">${globalBar()}</div>
+    <div class="card"><div class="row">${tools}<span style="flex:1"></span><div><label>Snap</label><select id="snap">${['1','1/2','1/4'].map(s=>`<option ${s===A.step?'selected':''}>${s}</option>`).join('')}</select> l</div></div>
+      <p class="hint">${A.tool?(A.tool.startsWith('d')&&A.tool!=='dummy'&&(A.tool==='dforce'||A.tool==='dcouple')?(A.pending==null?'Click the beam where the distributed load starts.':'Click where it ends.'):'Click the beam to place: '+KINDS[A.tool]+'.'):'Pick a tool, then click on the beam. Click an existing item to edit it.'}</p>
+      <div id="canvas">${svg}</div></div>
+    <div class="card">${it?editor(it):'<span class="hint">Nothing selected.</span>'}</div>
+    <div class="card">${confirmBtn()}</div>
+  </div><div>${statePanel()}</div></div>`;
+}
+function editor(it){
+  let h=`<b>${KINDS[it.kind]}</b> <button id="del" style="float:right">Delete</button><div class="row" style="margin-top:8px">`;
+  h+=`<div><label>s${it.s2?' start':''}</label><input class="s" data-f="s" value="${rstr(absToS(parseR(it.s)||R(0)))}"> l</div>`;
+  if(it.s2!=null) h+=`<div><label>s end</label><input class="s" data-f="s2" value="${rstr(absToS(parseR(it.s2)||R(0)))}"> l</div>`;
+  if(it.coef!=null){ h+=`<div><label>Value</label><input class="c" data-f="coef" value="${it.coef}"> × <select data-f="sym">${SYMS[it.kind].map(s=>`<option ${s===it.sym?'selected':''}>${s}</option>`).join('')}</select></div>`; }
+  if(it.dir!=null){ const order=[3,2,1,4,null,0,5,6,7]; h+=`<div><label>Direction</label><div class="compass">${order.map(d=>d==null?'<span></span>':`<button data-dir="${d}" class="${it.dir===d?'on':''}">${DIRS[d][0]}</button>`).join('')}</div></div>`; }
+  if(it.kind==='couple'){ h+=`<div><label>Sense</label><span class="hint">sign of the value: + = counter-clockwise</span></div>`; const a=parseR(it.s); if(a&&model.items.some(i=>i.kind==='hinge'&&req(parseR(i.s)||R(-1),a))) h+=`<div><label>On hinge: acts on</label><select data-f="side"><option value="">—</option><option ${it.side==='left'?'selected':''}>left</option><option ${it.side==='right'?'selected':''}>right</option></select></div>`; }
+  return h+'</div>';
+}
+function wireA(){
+  document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{A.tool=A.tool===b.dataset.tool?null:b.dataset.tool; A.pending=null; render()});
+  document.getElementById('snap').onchange=e=>{A.step=e.target.value; render()};
+  const svgEl=document.getElementById('sk');
+  svgEl.addEventListener('click',ev=>{
+    const g=ev.target.closest('[data-id]'); if(!A.tool&&g){A.sel=+g.dataset.id; render(); return}
+    if(!A.tool) return;
+    const pt=svgEl.createSVGPoint(); pt.x=ev.clientX; pt.y=ev.clientY; const p=pt.matrixTransform(svgEl.getScreenCTM().inverse());
+    const {x0,sc,Lv}=sketch(); const st=parseR(A.step); let raw=(p.x-x0)/sc; raw=Math.max(0,Math.min(Lv,raw)); const k=Math.round(raw/rv(st)); const a=R(k*st.n, st.d);
+    const t=A.tool; let it;
+    if(t==='dforce'||t==='dcouple'){ if(A.pending==null){A.pending=a; render(); return} const lo=rv(a)<rv(A.pending)?a:A.pending, hi=rv(a)<rv(A.pending)?A.pending:a; it={id:uid++,kind:t,s:rstr(lo),s2:rstr(hi),coef:'1',sym:SYMS[t][0]}; if(t==='dforce') it.dir=6; A.pending=null }
+    else { it={id:uid++,kind:t,s:rstr(a)}; if(t==='force'){it.coef='1';it.sym='F';it.dir=6} if(t==='couple'){it.coef='1';it.sym='Fl'} }
+    model.items.push(it); A.sel=it.id; A.tool=null; render();
+  });
+  const del=document.getElementById('del'); if(del) del.onclick=()=>{model.items=model.items.filter(i=>i.id!==A.sel); A.sel=null; render()};
+  document.querySelectorAll('[data-f]').forEach(inp=>inp.onchange=e=>{const it=model.items.find(i=>i.id===A.sel); const f=inp.dataset.f; let v=e.target.value; if(f==='s'||f==='s2'){const r=parseR(v); v=r?rstr(sToAbs(r)):v} it[f]=v; render()});
+  document.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>{model.items.find(i=>i.id===A.sel).dir=+b.dataset.dir; render()});
+}
+
+/* ---------- Variant B: table / form ---------- */
+function VariantB(){
+  const {svg}=sketch();
+  const rows=model.items.map(it=>{
+    const sAbs=parseR(it.s)||R(0);
+    let val='', dir='', extra='';
+    if(it.coef!=null) val=`<input class="c" data-id="${it.id}" data-f="coef" value="${it.coef}"> <select data-id="${it.id}" data-f="sym">${SYMS[it.kind].map(s=>`<option ${s===it.sym?'selected':''}>${s}</option>`).join('')}</select>`;
+    if(it.dir!=null) dir=`<select data-id="${it.id}" data-f="dir">${DIRS.map((d,i)=>`<option value="${i}" ${i===it.dir?'selected':''}>${i*45}° ${d}</option>`).join('')}</select>`;
+    if(it.kind==='couple'){ dir='<span class="hint">+ ccw / − cw</span>'; if(model.items.some(i=>i.kind==='hinge'&&req(parseR(i.s)||R(-1),sAbs))) extra=`<select data-id="${it.id}" data-f="side"><option value="">side?</option><option ${it.side==='left'?'selected':''}>left</option><option ${it.side==='right'?'selected':''}>right</option></select>`; }
+    return `<tr><td>${KINDS[it.kind]}</td><td><input class="s" data-id="${it.id}" data-f="s" value="${rstr(absToS(sAbs),'l')}">${it.s2!=null?` → <input class="s" data-id="${it.id}" data-f="s2" value="${rstr(absToS(parseR(it.s2)||R(0)),'l')}">`:''}</td><td>${val}</td><td>${dir} ${extra}</td><td><button data-del="${it.id}" title="Remove">✕</button></td></tr>`}).join('');
+  return `<div class="card">${globalBar()}</div>
+   <div class="card"><div class="hint">Live preview (read-only)</div>${svg}</div>
+   <div class="grid"><div class="card"><table><tr><th>Element</th><th>s (e.g. 3l/2)</th><th>Value</th><th>Direction</th><th></th></tr>${rows}</table>
+     <div class="row" style="margin-top:10px"><span class="hint">Add:</span>${Object.keys(KINDS).map(k=>`<button data-add="${k}">+ ${KINDS[k]}</button>`).join('')}</div>
+     <div style="margin-top:12px">${confirmBtn()}</div></div><div>${statePanel()}</div></div>`;
+}
+function wireB(){
+  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const k=b.dataset.add; const it={id:uid++,kind:k,s:'0'}; if(k==='force'){it.coef='1';it.sym='F';it.dir=6} if(k==='couple'){it.coef='1';it.sym='Fl'} if(k==='dforce'||k==='dcouple'){it.s2=model.L;it.coef='1';it.sym=SYMS[k][0]; if(k==='dforce') it.dir=6} model.items.push(it); render()});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{model.items=model.items.filter(i=>i.id!==+b.dataset.del); render()});
+  document.querySelectorAll('[data-f][data-id]').forEach(inp=>inp.onchange=e=>{const it=model.items.find(i=>i.id===+inp.dataset.id); const f=inp.dataset.f; let v=e.target.value; if(f==='s'||f==='s2'){const r=parseR(v); v=r?rstr(sToAbs(r)):v} if(f==='dir') v=+v; it[f]=v; render()});
+}
+
+/* ---------- Variant C: text notation ---------- */
+let C = { text:null, errs:[] };
+function toText(){
+  const L=[`length ${model.L}l`, `origin ${model.origin}l`];
+  const p=a=>rstr(absToS(parseR(a)||R(0)),'l').replace('−','-');
+  for(const it of model.items){
+    if(STRUCT.includes(it.kind)) L.push(`${it.kind} at ${p(it.s)}`);
+    if(it.kind==='force') L.push(`force ${it.coef} ${it.sym} dir ${it.dir*45} at ${p(it.s)}`);
+    if(it.kind==='couple') L.push(`couple ${it.coef} ${it.sym} at ${p(it.s)}${it.side?' '+it.side:''}`);
+    if(it.kind==='dforce') L.push(`dforce ${it.coef} ${it.sym} dir ${it.dir*45} from ${p(it.s)} to ${p(it.s2)}`);
+    if(it.kind==='dcouple') L.push(`dcouple ${it.coef} ${it.sym} from ${p(it.s)} to ${p(it.s2)}`);
+  }
+  return L.join('\n');
+}
+function fromText(t){
+  const errs=[], items=[]; let Lx=model.L, O='0';
+  const lines=t.split('\n');
+  // origin first (positions are relative to it)
+  for(const ln of lines){const m=ln.trim().match(/^origin\s+(\S+)$/); if(m){const r=parseR(m[1]); if(r) O=rstr(r)}}
+  const ab=s=>{const r=parseR(s); return r?rstr(radd(r,parseR(O))):null};
+  lines.forEach((raw,i)=>{ const ln=raw.replace(/#.*/,'').trim(); if(!ln) return; let m;
+    if(m=ln.match(/^length\s+(\S+)$/)) { Lx=rstr(parseR(m[1])||R(4)); return }
+    if(ln.startsWith('origin')) return;
+    if(m=ln.match(/^(fixed|pin|roller|hinge)\s+at\s+(\S+)$/)) { items.push({id:uid++,kind:m[1],s:ab(m[2])}); return }
+    if(m=ln.match(/^force\s+(\S+)\s+(\S+)\s+dir\s+(\d+)\s+at\s+(\S+)$/)) { items.push({id:uid++,kind:'force',coef:m[1],sym:m[2],dir:(+m[3]/45)%8,s:ab(m[4])}); return }
+    if(m=ln.match(/^couple\s+(\S+)\s+(\S+)\s+at\s+(\S+)(?:\s+(left|right))?$/)) { items.push({id:uid++,kind:'couple',coef:m[1],sym:m[2],s:ab(m[3]),side:m[4]}); return }
+    if(m=ln.match(/^dforce\s+(\S+)\s+(\S+)\s+dir\s+(\d+)\s+from\s+(\S+)\s+to\s+(\S+)$/)) { items.push({id:uid++,kind:'dforce',coef:m[1],sym:m[2],dir:(+m[3]/45)%8,s:ab(m[4]),s2:ab(m[5])}); return }
+    if(m=ln.match(/^dcouple\s+(\S+)\s+(\S+)\s+from\s+(\S+)\s+to\s+(\S+)$/)) { items.push({id:uid++,kind:'dcouple',coef:m[1],sym:m[2],s:ab(m[3]),s2:ab(m[4])}); return }
+    errs.push(`line ${i+1}: can't read "${ln}"`);
+  });
+  if(!errs.length){ model.L=Lx; model.origin=O; model.items=items }
+  return errs;
+}
+function VariantC(){
+  if(C.text==null) C.text=toText();
+  const {svg}=sketch();
+  return `<div class="grid"><div>
+   <div class="card"><div class="hint">Live preview (read-only)</div>${svg}</div>
+   <div class="card"><textarea id="dsl" spellcheck="false">${C.text}</textarea>
+     ${C.errs.map(e=>`<div class="msg err">• ${e}</div>`).join('')}
+     <p class="hint">Grammar: <code>length 4l</code> · <code>origin l</code> (absolute) · <code>pin|roller|fixed|hinge at 3l/2</code> · <code>force -3/2 F dir 270 at 0</code> · <code>couple 1 Fl at 2l [left|right]</code> · <code>dforce 1 q dir 270 from 0 to 2l</code> · <code>dcouple 1 m from l to 2l</code>. Positions relative to the origin; dir in degrees, multiples of 45.</p>
+     ${confirmBtn()}</div></div><div>${statePanel()}</div></div>`;
+}
+function wireC(){ const ta=document.getElementById('dsl'); ta.oninput=()=>{C.text=ta.value; clearTimeout(C.t); C.t=setTimeout(()=>{C.errs=fromText(C.text); const pos=ta.selectionStart; render(); const t2=document.getElementById('dsl'); t2.focus(); t2.selectionStart=t2.selectionEnd=pos},350)} }
+
+/* ---------- switcher ---------- */
+const VARIANTS = { A:['Canvas + tool palette', VariantA, wireA], B:['Table / form', VariantB, wireB], C:['Text notation', VariantC, wireC] };
+const keys=Object.keys(VARIANTS);
+function cur(){ const v=new URLSearchParams(location.search).get('variant'); return keys.includes(v)?v:'A' }
+function go(d){ const i=(keys.indexOf(cur())+d+keys.length)%keys.length; const u=new URL(location); u.searchParams.set('variant',keys[i]); history.replaceState(null,'',u); if(keys[i]==='C') C.text=null; render() }
+function render(){ const v=cur(); const [name,View,wire]=VARIANTS[v]; document.getElementById('app').innerHTML=View(); wire(); wireGlobal(); wireConfirm(); document.getElementById('vlabel').textContent=`${v} (${name})` }
+document.getElementById('prev').onclick=()=>go(-1); document.getElementById('next').onclick=()=>go(1);
+addEventListener('keydown',e=>{ if(e.target.closest('input,textarea,select,[contenteditable]')) return; if(e.key==='ArrowLeft') go(-1); if(e.key==='ArrowRight') go(1) });
+render();
+</script>
+</body>
+</html>
