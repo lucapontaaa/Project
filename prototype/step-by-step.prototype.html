@@ -1,0 +1,176 @@
+<!doctype html>
+<!--
+  PROTOTYPE — throwaway. Answers the wayfinder ticket "Step-by-step solution format" (#6):
+  "What should the on-demand step-by-step solution look like?"
+  Same content (prof's Exercise 1 = elastic line, Exercise 2 = PLV), three layouts, switchable via ?variant=A|B|C and the bottom bar (or ← →).
+  A = exam sheet (everything at once), B = stepper with reveal (self-test), C = outline (results first, derivations on expand).
+  T follows the course notes: M' + T + m = 0.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Step-by-step prototype</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<style>
+  :root { --bg:#fafaf7; --fg:#1d1d1f; --mut:#6b6b70; --line:#d8d8d2; --acc:#2a62d4; --load:#c4372b; --ok:#1f7a3a; --card:#fff; --hl:#eef3ff; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#17171a; --fg:#ececee; --mut:#9a9aa2; --line:#34343a; --acc:#6d9bff; --load:#ff7a6b; --ok:#5fd08a; --card:#202024; --hl:#1f2638; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui,-apple-system,sans-serif; padding:16px 16px 90px; }
+  .wrap { max-width:920px; margin:0 auto; }
+  h1 { font-size:18px; margin:0 0 4px; } .sub { color:var(--mut); margin:0 0 14px; font-size:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:12px; }
+  button { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:6px; padding:6px 12px; cursor:pointer; }
+  button.on, button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .stepno { display:inline-flex; width:24px; height:24px; border-radius:50%; background:var(--acc); color:#fff; align-items:center; justify-content:center; font-size:13px; font-weight:600; margin-right:8px; flex:none; }
+  h3 { font-size:16px; margin:0 0 6px; display:flex; align-items:center; }
+  .eq { margin:6px 0 6px 32px; overflow-x:auto; } .txt { margin:4px 0 4px 32px; }
+  .result { margin:8px 0 2px 32px; padding:6px 10px; border-left:3px solid var(--ok); background:var(--hl); border-radius:4px; overflow-x:auto; }
+  .muted { color:var(--mut); font-size:13px; }
+  .dots { display:flex; gap:6px; margin:8px 0; } .dots span { width:10px; height:10px; border-radius:50%; background:var(--line); } .dots span.on { background:var(--acc); } .dots span.done { background:var(--ok); }
+  .acc-row { border:1px solid var(--line); border-radius:8px; margin-bottom:8px; background:var(--card); }
+  .acc-head { display:flex; align-items:center; gap:10px; padding:10px 12px; cursor:pointer; }
+  .acc-head .r { margin-left:auto; text-align:right; overflow-x:auto; max-width:60%; }
+  .acc-body { padding:0 12px 12px; border-top:1px dashed var(--line); }
+  .chev { color:var(--mut); width:14px; }
+  svg { width:100%; height:auto; display:block; }
+  #switcher { position:fixed; left:50%; bottom:14px; transform:translateX(-50%); background:#111; color:#fff; border-radius:999px; padding:6px 10px; display:flex; gap:10px; align-items:center; box-shadow:0 4px 18px rgba(0,0,0,.35); z-index:9; font-size:13px; }
+  #switcher button { background:#333; color:#fff; border:0; border-radius:999px; width:28px; height:28px; padding:0; }
+  .placeholder { border:2px dashed var(--line); border-radius:10px; padding:18px; color:var(--mut); text-align:center; margin-bottom:12px; }
+</style>
+</head>
+<body><div class="wrap">
+<h1>Step-by-step solution — prototype</h1>
+<p class="sub">Throwaway prototype for the ticket <em>Step-by-step solution format</em>. Same content, three layouts: flip with the bar at the bottom (or ← →). The results page (diagrams) is mocked as a grey box; the question is only how the <b>procedure</b> is shown.</p>
+<div class="tabs" id="ex"></div>
+<div id="app"></div>
+</div>
+<div id="switcher"><button id="prev">‹</button><span id="vlabel"></span><button id="next">›</button></div>
+
+<script>
+const L = String.raw;
+/* ---------- content: the professor's two solved exercises ---------- */
+const EXERCISES = {
+ ex1: { name:'Exercise 1 — elastic line', method:'Elastic line (w″ = M/EI)',
+  sketch: beamSketch([{k:'pin',x:1},{k:'roller',x:3}],[{k:'F',x:0,label:'F'}],['A','B','C','D'],[0,1,3,4],'s = 0 at B'),
+  steps: [
+   { t:'Structure and degree of indeterminacy', body:[
+     ['txt','Beam A–D, origin of s at B: s ∈ (−l, 3l). Load F = −F e₂ at A.'],
+     ['eq',L`\text{Constraints: } \underline{x}(B)=\underline{0}\ (\text{pin}),\qquad \underline{x}(C)\cdot\underline{e}_2=0\ (\text{roller})`],
+     ['eq',L`\text{reactions} - 3 = 3 - 3 = 0`]],
+     res: L`\text{isostatic}` },
+   { t:'Reactions (cardinal equations)', body:[
+     ['eq',L`\textstyle\sum F\cdot e_1 = 0:\quad R_{B1} = 0`],
+     ['eq',L`\textstyle\sum M_B = 0:\quad (-l)(-F) + 2l\,R_{C2} = 0 \;\Rightarrow\; R_{C2} = -\tfrac{F}{2}`],
+     ['eq',L`\textstyle\sum F\cdot e_2 = 0:\quad -F + R_{B2} + R_{C2} = 0 \;\Rightarrow\; R_{B2} = \tfrac{3}{2}F`]],
+     res: L`R_{B1}=0,\quad R_{B2}=\tfrac32 F,\quad R_{C2}=-\tfrac F2` },
+   { t:'Internal forces N, T, M', body:[
+     ['txt','Equilibrium of the part to the left of s, segment by segment. No axial load ⇒ N ≡ 0.'],
+     ['eq',L`M(s)=\begin{cases}-F\,(s+l) & s\in(-l,0)\\[2pt] -\tfrac F2\,(2l-s) & s\in(0,2l)\\[2pt] 0 & s\in(2l,3l)\end{cases}\qquad T(s) = -M'(s) = \begin{cases}F\\[2pt] -\tfrac F2\\[2pt] 0\end{cases}`]],
+     res: L`M_{\min} = M(0) = -Fl\ \text{(at B)},\qquad N\equiv 0` },
+   { t:'Elastic line on (0, 2l)', body:[
+     ['eq',L`w''(s) = \frac{M(s)}{EI} = -\frac{F}{2EI}(2l-s)`],
+     ['eq',L`w'(s) = w'(0) - \frac{F}{2EI}\Big(2ls - \frac{s^2}{2}\Big),\qquad w(s) = w(0) + w'(0)\,s - \frac{F}{2EI}\Big(ls^2 - \frac{s^3}{6}\Big)`],
+     ['eq',L`\text{BCs: } w(0)=0,\; w(2l)=0 \;\Rightarrow\; w'(0)\,2l = \frac{F}{2EI}\Big(4l^3-\frac{8l^3}{6}\Big) \;\Rightarrow\; w'(0)=\frac23\frac{Fl^2}{EI}`]],
+     res: L`\varphi_B = \tfrac23\tfrac{Fl^2}{EI},\qquad \varphi_C = w'(2l) = -\tfrac13\tfrac{Fl^2}{EI}` },
+   { t:'Overhang (−l, 0)', body:[
+     ['eq',L`w''(s) = -\frac{F}{EI}(s+l),\qquad \text{continuity at B: } w(0)=0,\; w'(0)=\tfrac23\tfrac{Fl^2}{EI}`],
+     ['eq',L`w(s) = \frac23\frac{Fl^2}{EI}\,s - \frac{F}{EI}\Big(\frac{s^3}{6}+\frac{l s^2}{2}\Big)`]],
+     res: L`\varphi_A = w'(-l) = \tfrac76\tfrac{Fl^2}{EI},\qquad w_A = w(-l) = -\tfrac{Fl^3}{EI}` },
+   { t:'Segment (2l, 3l)', body:[
+     ['eq',L`M = 0 \Rightarrow w'' = 0 \Rightarrow w \text{ linear};\quad w(2l)=0,\; w'(2l) = -\tfrac13\tfrac{Fl^2}{EI}`],
+     ['eq',L`w(s) = -\frac{Fl^2}{3EI}\,(s-2l)`]],
+     res: L`\varphi_D = -\tfrac13\tfrac{Fl^2}{EI}` },
+  ]},
+ ex2: { name:'Exercise 2 — PLV', method:'PLV (unit-load method) for displacements',
+  sketch: beamSketch([{k:'pin',x:0},{k:'roller',x:1}],[{k:'q',a:0,b:1,label:'q'}],['A','B'],[0,1],'s = 0 at A'),
+  steps: [
+   { t:'Structure', body:[
+     ['txt','Beam A–B of length l. Distributed load f = −q e₂ on (0, l).'],
+     ['eq',L`\underline{x}(A)=\underline{0}\ (\text{pin}),\qquad \underline{x}(B)\cdot\underline{e}_2 = 0\ (\text{roller})\qquad \Rightarrow\ \text{isostatic}`]],
+     res: L`\text{isostatic}` },
+   { t:'Real system: reactions and M', body:[
+     ['eq',L`R_{A2} = R_{B2} = \frac{ql}{2},\qquad N \equiv 0`],
+     ['eq',L`M(s) = \frac{ql}{2}s - \frac{qs^2}{2} = \frac q2\,(ls - s^2)`]],
+     res: L`M(s) = \tfrac q2\,(ls-s^2)` },
+   { t:'Virtual system for φ_A: unit couple at A', body:[
+     ['txt','Apply a unit counter-clockwise couple at A (it "tests" the rotation φ_A).'],
+     ['eq',L`R^*_{A2} = \tfrac1l,\quad R^*_{B2} = -\tfrac1l,\qquad M^*(s) = -\frac1l\,(l-s)`]],
+     res: L`M^*(s) = -\tfrac{1}{l}(l-s)` },
+   { t:'PLV: 1·φ_A = ∫ M M*/EI ds', body:[
+     ['eq',L`1\cdot\varphi_A = \int_0^l \frac{M\,M^*}{EI}\,ds + \underbrace{\int_0^l \frac{N\,N^*}{EA}\,ds}_{=0} = -\frac{q}{2EIl}\int_0^l (l-s)(ls-s^2)\,ds`],
+     ['eq',L`= -\frac{q}{2EIl}\Big(\frac{l^4}{2} - \frac{2l^4}{3} + \frac{l^4}{4}\Big) = -\frac{ql^3}{2EI}\cdot\frac{6-8+3}{12}`]],
+     res: L`\varphi_A = -\tfrac{1}{24}\tfrac{ql^3}{EI},\qquad \varphi_B = +\tfrac1{24}\tfrac{ql^3}{EI}\ \text{(symmetry)}` },
+   { t:'Virtual system for w(l/2): unit force at l/2', body:[
+     ['eq',L`\text{unit force } +\underline{e}_2 \text{ at } s = \tfrac l2:\qquad M^*(s) = \begin{cases}-\tfrac s2 & s\in(0,\tfrac l2)\\[2pt] -\tfrac12(l-s) & s\in(\tfrac l2, l)\end{cases}`],
+     ['eq',L`1\cdot w(\tfrac l2) = 2\int_0^{l/2} \Big(-\frac s2\Big)\frac{q}{2EI}(ls-s^2)\,ds = -\frac{q}{2EI}\Big(\frac{l^4}{24}-\frac{l^4}{64}\Big)`]],
+     res: L`w(\tfrac l2) = -\tfrac{5}{384}\tfrac{ql^4}{EI}` },
+   { t:'Axial displacement u(l)', body:[
+     ['eq',L`N \equiv 0 \text{ in the real system} \;\Rightarrow\; 1\cdot u(l) = \int_0^l \frac{N N^*}{EA}\,ds = 0`]],
+     res: L`u(l) = 0` },
+  ]},
+};
+function beamSketch(sup, loads, names, pos, originNote){
+  const W=700,H=140,x0=60,x1=640,y=70, span=pos[pos.length-1]-pos[0]; const X=v=>x0+(v-pos[0])/span*(x1-x0); let g='';
+  for(const l of loads){ if(l.k==='F') g+=`<line x1="${X(l.x)}" y1="${y-48}" x2="${X(l.x)}" y2="${y-6}" stroke="var(--load)" stroke-width="2"/><path d="M${X(l.x)} ${y-4} l-5 -9 l10 0Z" fill="var(--load)"/><text x="${X(l.x)-14}" y="${y-36}" fill="var(--load)" font-size="13">${l.label}</text>`;
+    if(l.k==='q'){ for(let i=0;i<=10;i++){const xx=X(l.a)+(X(l.b)-X(l.a))*i/10; g+=`<line x1="${xx}" y1="${y-34}" x2="${xx}" y2="${y-8}" stroke="var(--load)"/><path d="M${xx} ${y-5} l-3 -6 l6 0Z" fill="var(--load)"/>`} g+=`<line x1="${X(l.a)}" y1="${y-34}" x2="${X(l.b)}" y2="${y-34}" stroke="var(--load)"/><text x="${X(l.b)+8}" y="${y-30}" fill="var(--load)" font-size="13">${l.label}</text>` } }
+  g+=`<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="var(--fg)" stroke-width="4"/>`;
+  for(const s of sup){ const xx=X(s.x); g+=`<path d="M${xx} ${y+3} l-11 18 l22 0Z" fill="none" stroke="var(--fg)" stroke-width="1.5"/>`; if(s.k==='roller') g+=`<circle cx="${xx-5}" cy="${y+25}" r="3.5" fill="none" stroke="var(--fg)"/><circle cx="${xx+5}" cy="${y+25}" r="3.5" fill="none" stroke="var(--fg)"/>`; g+=`<line x1="${xx-14}" y1="${y+(s.k==='roller'?30:22)}" x2="${xx+14}" y2="${y+(s.k==='roller'?30:22)}" stroke="var(--fg)"/>` }
+  names.forEach((n,i)=>g+=`<text x="${X(pos[i])}" y="${y+50}" text-anchor="middle" font-size="13" fill="var(--fg)">${n}</text>`);
+  g+=`<text x="${x1}" y="${y-50}" text-anchor="end" font-size="11" fill="var(--mut)">${originNote}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+/* ---------- rendering helpers ---------- */
+const tex=(s,d=true)=>{ try { return katex.renderToString(s,{displayMode:d,throwOnError:false}) } catch(e){ return s } };
+const block=b=>b.map(([k,v])=>k==='eq'?`<div class="eq">${tex(v)}</div>`:`<div class="txt">${v}</div>`).join('');
+const resBox=r=>`<div class="result">${tex(r,false)}</div>`;
+let ex='ex1';
+function header(){ const e=EXERCISES[ex]; return `<div class="card">${e.sketch}<div class="muted">Method chosen: <b>${e.method}</b></div></div><div class="placeholder">[ results: reactions · N/T/M diagrams · M(s) · deflection · notable values ]</div>` }
+
+/* A — exam sheet: one button reveals the whole worked solution as a continuous page */
+let Aopen=false;
+function VariantA(){ const e=EXERCISES[ex];
+  return header()+`<button class="primary" id="tog">${Aopen?'Hide':'Show'} step-by-step solution</button><div style="height:12px"></div>`+
+   (Aopen? `<div class="card">`+e.steps.map((s,i)=>`<div style="margin-bottom:14px"><h3><span class="stepno">${i+1}</span>${s.t}</h3>${block(s.body)}${resBox(s.res)}</div>`).join('')+`</div>`:''); }
+function wireA(){ document.getElementById('tog').onclick=()=>{Aopen=!Aopen; render()} }
+
+/* B — stepper: one step at a time; each step first asks, then reveals (self-test) */
+let B={i:0, shown:false};
+function VariantB(){ const e=EXERCISES[ex], s=e.steps[B.i];
+  const dots=e.steps.map((_,i)=>`<span class="${i<B.i?'done':i===B.i?'on':''}"></span>`).join('');
+  return header()+`<div class="card"><div class="muted">Step ${B.i+1} of ${e.steps.length}</div><div class="dots">${dots}</div>
+    <h3><span class="stepno">${B.i+1}</span>${s.t}</h3>
+    ${B.shown? block(s.body)+resBox(s.res) : `<div class="txt muted">Try it on paper first, then reveal.</div>`}
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button id="bprev" ${B.i===0?'disabled':''}>← Previous</button>
+      ${B.shown?'':'<button class="primary" id="bshow">Reveal this step</button>'}
+      <button id="bnext" ${B.i===e.steps.length-1?'disabled':''}>Next →</button>
+      <span style="flex:1"></span><button id="ball">Show all steps</button></div></div>`; }
+function wireB(){ const e=EXERCISES[ex];
+  const p=document.getElementById('bprev'), n=document.getElementById('bnext'), s=document.getElementById('bshow');
+  p.onclick=()=>{B.i=Math.max(0,B.i-1); B.shown=true; render()}; n.onclick=()=>{B.i=Math.min(e.steps.length-1,B.i+1); B.shown=false; render()};
+  if(s) s.onclick=()=>{B.shown=true; render()}; document.getElementById('ball').onclick=()=>{ const u=new URL(location); u.searchParams.set('variant','A'); history.replaceState(null,'',u); Aopen=true; render() } }
+
+/* C — outline: every step's RESULT visible at once; expand a step for its derivation */
+let Copen=new Set();
+function VariantC(){ const e=EXERCISES[ex];
+  return header()+`<div style="display:flex;gap:8px;margin-bottom:8px"><button id="cexp">Expand all</button><button id="ccol">Collapse all</button></div>`+
+   e.steps.map((s,i)=>`<div class="acc-row"><div class="acc-head" data-i="${i}"><span class="chev">${Copen.has(i)?'▾':'▸'}</span><span class="stepno">${i+1}</span><b>${s.t}</b><span class="r">${tex(s.res,false)}</span></div>${Copen.has(i)?`<div class="acc-body">${block(s.body)}</div>`:''}</div>`).join(''); }
+function wireC(){ document.querySelectorAll('.acc-head').forEach(h=>h.onclick=()=>{const i=+h.dataset.i; Copen.has(i)?Copen.delete(i):Copen.add(i); render()});
+  document.getElementById('cexp').onclick=()=>{EXERCISES[ex].steps.forEach((_,i)=>Copen.add(i)); render()}; document.getElementById('ccol').onclick=()=>{Copen.clear(); render()} }
+
+/* ---------- switcher ---------- */
+const VARIANTS={A:['Exam sheet',VariantA,wireA],B:['Stepper + reveal',VariantB,wireB],C:['Outline: results first',VariantC,wireC]}; const keys=Object.keys(VARIANTS);
+const cur=()=>{const v=new URLSearchParams(location.search).get('variant'); return keys.includes(v)?v:'A'};
+function go(d){const i=(keys.indexOf(cur())+d+keys.length)%keys.length; const u=new URL(location); u.searchParams.set('variant',keys[i]); history.replaceState(null,'',u); render()}
+function render(){ document.getElementById('ex').innerHTML=Object.entries(EXERCISES).map(([k,e])=>`<button data-ex="${k}" class="${k===ex?'on':''}">${e.name}</button>`).join('');
+  document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{ex=b.dataset.ex; B={i:0,shown:false}; Copen.clear(); render()});
+  const v=cur(), [name,View,wire]=VARIANTS[v]; document.getElementById('app').innerHTML=View(); wire(); document.getElementById('vlabel').textContent=`${v} (${name})` }
+document.getElementById('prev').onclick=()=>go(-1); document.getElementById('next').onclick=()=>go(1);
+addEventListener('keydown',e=>{ if(e.target.closest('input,textarea,select')) return; if(e.key==='ArrowLeft') go(-1); if(e.key==='ArrowRight') go(1) });
+render();
+</script>
+</body>
+</html>
