@@ -13,7 +13,7 @@ The coordinate along the beam axis, measured from a chosen origin; the course al
 _Avoid_: Position, coordinate
 
 **Point**:
-An abscissa where something is located: a beam end, a constraint, an internal hinge, a concentrated load, or the start/end of a distributed load. At most one constraint or internal hinge per point.
+An abscissa where something is located: a beam end, a constraint, an internal hinge, a concentrated load, or the start/end of a distributed load. At most one constraint per point; a pin or roller may sit on an internal hinge, a fixed support may not.
 _Avoid_: Node, section, joint
 
 **Segment**:
@@ -45,10 +45,14 @@ A beam whose constraints allow a rigid motion; it is reported, never solved.
 _Avoid_: Unstable, mechanism
 
 **Degree of indeterminacy**:
-Number of constraint reactions beyond what equilibrium alone determines; 0 means isostatic, 1–2 hyperstatic.
+Number of constraint reactions beyond what equilibrium alone determines; 0 means isostatic, 1 or more hyperstatic (the site handles up to 3).
 _Avoid_: Redundancy degree, grado di iperstaticità
 
 ## Loads
+
+**Imposed displacement**:
+A prescribed non-zero displacement or rotation of a constraint of a hyperstatic beam (u, w or φ), e.g. w′(0) = φ at a fixed support.
+_Avoid_: Settlement, cedimento, distortion
 
 **Load**:
 An external action on the beam: concentrated force, concentrated couple, distributed force or distributed couple.
@@ -104,7 +108,7 @@ The statically admissible system with a unit force or couple that "tests" the so
 _Avoid_: Dummy load, auxiliary system
 
 **Redundant (X)**:
-The unknown reaction released to make a hyperstatic beam isostatic, found by a congruence condition; X₁, X₂ for degree 2.
+The unknown reaction released to make a hyperstatic beam isostatic, found by a congruence condition; X₁, X₂, X₃ for higher degrees.
 _Avoid_: Hyperstatic unknown, incognita iperstatica
 
 **Step-by-step solution**:
