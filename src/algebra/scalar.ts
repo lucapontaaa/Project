@@ -95,6 +95,32 @@ export class Scalar {
     const c = [...this.terms.values()][0] ?? Root2.ZERO;
     return { a: c.a, b: c.b };
   }
+  /**
+   * Common factor of single-term scalars with rational coefficients: gcd of the coefficients
+   * times the lowest power of each symbol (positive). Null when any term is a sum or involves √2.
+   */
+  static commonTerm(xs: Scalar[]): Scalar | null {
+    if (!xs.length) return null;
+    let n = 0n, d = 1n;
+    let mins: number[] | null = null;
+    for (const x of xs) {
+      if (x.terms.size !== 1) return null;
+      const [[k, c]] = [...x.terms];
+      if (!c.b.isZero()) return null;
+      const a = c.a.abs();
+      const g = (u: bigint, v: bigint): bigint => (v === 0n ? u : g(v, u % v));
+      n = g(n, a.n);
+      d = (d * a.d) / g(d, a.d);
+      const e = expsOf(k);
+      mins = mins ? mins.map((m, i) => Math.min(m, e[i])) : e;
+    }
+    return Scalar.from([[keyOf(mins!), new Root2(Rational.of(n, d), Rational.ZERO)]]);
+  }
+  /** Sign of the (single) coefficient's rational part for a single-term scalar. */
+  leadingSign(): number {
+    const [first] = [...this.terms.values()];
+    return first ? (first.b.isZero() ? first.a.sign() : first.b.sign()) : 0;
+  }
   /** Build a + b√2 from rational parts. */
   static fromParts(a: Rational, b: Rational): Scalar {
     return Scalar.from([[keyOf(new Array(NSYM).fill(0)), new Root2(a, b)]]);

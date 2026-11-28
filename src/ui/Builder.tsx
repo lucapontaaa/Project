@@ -46,7 +46,7 @@ export function Builder({ initial = EXAMPLE_FORM, onConfirm }: { initial?: Form;
     setForm((f) => {
       const id = Math.max(0, ...f.rows.map((r) => r.id)) + 1;
       const row: Row = { id, kind, s: '0' };
-      if (kind === 'fixed' || kind === 'pin' || kind === 'roller') row.name = nextName(f.rows);
+      if (kind === 'fixed' || kind === 'pin' || kind === 'roller') row.name = '';
       if (kind === 'force' || kind === 'dforce') { row.coef = '1'; row.sym = SYMBOL_MENU[kind][0][0]; row.dir = 270; }
       if (kind === 'couple' || kind === 'dcouple') { row.coef = '1'; row.sym = SYMBOL_MENU[kind][0][0]; }
       if (kind === 'dforce' || kind === 'dcouple') row.s2 = 'l';
@@ -77,7 +77,7 @@ export function Builder({ initial = EXAMPLE_FORM, onConfirm }: { initial?: Form;
                 <tr key={r.id} class={err.length ? 'bad' : ''}>
                   <td>
                     {KIND_LABEL[r.kind]}
-                    {isConstraint && <input class="n" aria-label={`Name of row ${r.id}`} value={r.name} onInput={(e) => update(r.id, { name: e.currentTarget.value })} />}
+                    {isConstraint && <input class="n" aria-label={`Name of row ${r.id}`} value={r.name} placeholder="auto" onInput={(e) => update(r.id, { name: e.currentTarget.value })} />}
                   </td>
                   <td>
                     <input class="s" aria-label={`Position of row ${r.id}`} value={r.s} onInput={(e) => update(r.id, { s: e.currentTarget.value })} />
@@ -137,10 +137,4 @@ export function Builder({ initial = EXAMPLE_FORM, onConfirm }: { initial?: Form;
       </div>
     </div>
   );
-}
-
-function nextName(rows: Row[]): string {
-  const used = new Set(rows.map((r) => r.name));
-  for (const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') if (!used.has(c)) return c;
-  return '?';
 }

@@ -64,3 +64,19 @@ describe('Piecewise: the shear of Exercise 1', () => {
     );
   });
 });
+
+describe('Poly: factored LaTeX like the professor writes it', () => {
+  it.each([
+    ['-F*(s + l)', '-F\\left(l + s\\right)'],
+    ['-F*(2*l - s)/2', '-\\frac{1}{2}F\\left(2l - s\\right)'],
+    ['q*(l*s - s**2)/2', '\\frac{1}{2}q\\left(ls - s^{2}\\right)'],
+    ['-3*EI*phi0*(l - s)/l**2', '-3\\frac{EI\\varphi_0}{l^{2}}\\left(l - s\\right)'],
+    ['F', 'F'],
+    ['3*F/2', '\\frac{3}{2}F'],
+    ['0', '0'],
+    ['F + q*s', 'F + qs'],
+    ['sqrt(2)*F*s/2 + sqrt(2)*F*l/4', '\\frac{\\sqrt{2}}{4}Fl + \\frac{\\sqrt{2}}{2}Fs'],
+  ])('%s → %s', (src, tex) => {
+    expect(P(src).toLatexFactored()).toBe(tex);
+  });
+});

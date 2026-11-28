@@ -52,6 +52,21 @@ export class Poly {
   isZero() { return this.c.length === 0; }
   equals(o: Poly) { return this.sub(o).isZero(); }
 
+  /** Like toLatex, but with the common factor taken out as the professor writes it: −½F(2l − s). */
+  toLatexFactored(): string {
+    const nz = this.c.filter((x) => !x.isZero());
+    if (nz.length < 2) return this.toLatex();
+    let f = Scalar.commonTerm(nz);
+    if (!f) return this.toLatex();
+    let inner = this.scale(Scalar.ONE.div(f));
+    const lowest = inner.c.find((x) => !x.isZero())!;
+    if (lowest.leadingSign() < 0) { f = f.neg(); inner = inner.neg(); }
+    if (f.equals(Scalar.ONE)) return this.toLatex();
+    const ft = f.toLatex();
+    const head = ft === '1' ? '' : ft === '-1' ? '-' : ft;
+    return `${head}\\left(${inner.toLatex()}\\right)`;
+  }
+
   /** Ascending powers of s; multi-term coefficients in parentheses. */
   toLatex(): string {
     if (this.isZero()) return '0';
@@ -144,8 +159,8 @@ export class Piecewise {
     return pc.poly.evaluate(s, values);
   }
 
-  toLatex(): string {
-    const rows = this.pieces.map((pc) => `${pc.poly.toLatex()} & s \\in (${pc.from.toLatex()}, ${pc.to.toLatex()})`);
+  toLatex(factored = false): string {
+    const rows = this.pieces.map((pc) => `${factored ? pc.poly.toLatexFactored() : pc.poly.toLatex()} & s \\in (${pc.from.toLatex()}, ${pc.to.toLatex()})`);
     return `\\begin{cases} ${rows.join(' \\\\ ')} \\end{cases}`;
   }
 }

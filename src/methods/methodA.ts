@@ -114,7 +114,7 @@ export function solveMethodA(beam: Beam): MethodOutcome {
   steps.push({
     title: 'Notable values',
     blocks: notable.map((row) =>
-      eq(`${row.label.startsWith('s =') ? row.label : `\\text{${row.label}}\\ (s = ${row.cells.at ?? row.s.toLatex()})`}:\\quad ` + Object.entries(row.cells).filter(([k]) => k !== 'at').map(([k, v]) => `${k === 'phi' ? '\\varphi' : k} = ${v}`).join(',\\ ')),
+      eq(`${row.label.startsWith('s =') ? row.label : `\\text{${row.label}}\\ (s = ${row.cells.at ?? row.s.toLatex()})`}:\\quad ` + Object.entries(row.cells).filter(([k]) => !['at', 'from', 'to'].includes(k)).map(([k, v]) => `${k === 'phi' ? '\\varphi' : k} = ${v}`).join(',\\ ')),
     ),
     result: `M_{\\min} = ${mMin.tex},\\quad M_{\\max} = ${mMax.tex}`,
   });

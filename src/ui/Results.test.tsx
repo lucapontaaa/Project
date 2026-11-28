@@ -46,3 +46,31 @@ describe('Results page', () => {
     expect(onEdit).toHaveBeenCalledOnce();
   });
 });
+
+describe('Results page: drawing values for independent symbols', () => {
+  const mixed = { from: '0', to: 'l', items: [
+    { kind: 'pin', name: 'A', at: '0' }, { kind: 'roller', name: 'B', at: 'l' },
+    { kind: 'dforce', from: '0', to: 'l', value: 'q', dir: 270 }, { kind: 'couple', at: 'l', value: 'm' }] };
+  const showBeam = (b: object) => {
+    const beam = beamFromCatalogue(b as never);
+    const r = solveMethodA(beam);
+    if (!r.ok) throw new Error(r.reason);
+    return render(<Results beam={beam} analysis={analyze(beam)} results={r.results} method="Equilibrium + elastic line" onEdit={() => {}} />);
+  };
+  const mPath = (c: Element) => c.querySelector('[data-diagram="M"] path')!.getAttribute('d');
+
+  it('appears with independent symbols and changes the drawing, not the formulas', () => {
+    const { container } = showBeam(mixed);
+    const before = mPath(container);
+    const formula = container.querySelector('[data-diagram="M"] .formula [data-latex]')!.getAttribute('data-latex');
+    fireEvent.input(screen.getByLabelText('Drawing value of m'), { target: { value: '3' } });
+    expect(mPath(container)).not.toBe(before);
+    expect(container.querySelector('[data-diagram="M"] .formula [data-latex]')!.getAttribute('data-latex')).toBe(formula);
+    expect(screen.queryByLabelText('Drawing value of F')).toBeNull();
+  });
+
+  it('is absent with a single load symbol', () => {
+    show('prof-ex1-overhang-elastic-line');
+    expect(screen.queryByLabelText(/Drawing value of/)).toBeNull();
+  });
+});

@@ -281,6 +281,12 @@ export function notableValues(beam: Beam, points: Scalar[], f: { M: Piecewise; T
     const d = pc.poly.derivative();
     if (d.isZero() || d.degree > 2) continue;
     const r = rootsIn(d, pc.from, pc.to);
+    if (r.kind === 'depends-on-ratios' && d.degree === 1 && d.coeff(1).isSingleTerm()) {
+      // stationary point s* = −c0/c1 depends on ratios of independent symbols: report it with its condition
+      const sStar = d.coeff(0).neg().div(d.coeff(1));
+      rows.push({ label: 'M extreme (depends on ratios)', s: sStar, cells: { M: pc.poly.at(sStar).toLatex(), at: sStar.toLatex(), from: pc.from.toLatex(), to: pc.to.toLatex() } });
+      continue;
+    }
     if (r.kind !== 'roots') continue;
     for (const root of r.roots) {
       const val = root.exact ? pc.poly.at(root.exact).toLatex() : `\\approx ${pc.poly.evaluate(root.approx).toFixed(3)}`;

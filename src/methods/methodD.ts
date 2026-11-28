@@ -137,7 +137,7 @@ export function solveMethodD(beam: Beam, redundants?: Redundant[]): MethodOutcom
   const notable = notableValues(beam, an.points, { M, T, w, phi, u: axialNonZero ? u : undefined });
   steps.push({
     title: 'Notable values',
-    blocks: notable.map((row) => eq(`${row.label.startsWith('s =') ? row.label : `\\text{${row.label}}\\ (s = ${row.cells.at ?? row.s.toLatex()})`}:\\quad ` + Object.entries(row.cells).filter(([kk]) => kk !== 'at').map(([kk, v]) => `${kk === 'phi' ? '\\varphi' : kk} = ${v}`).join(',\\ '))),
+    blocks: notable.map((row) => eq(`${row.label.startsWith('s =') ? row.label : `\\text{${row.label}}\\ (s = ${row.cells.at ?? row.s.toLatex()})`}:\\quad ` + Object.entries(row.cells).filter(([kk]) => !['at', 'from', 'to'].includes(kk)).map(([kk, v]) => `${kk === 'phi' ? '\\varphi' : kk} = ${v}`).join(',\\ '))),
   });
 
   return { ok: true, steps, results: { reactions, N, T, M, w, phi, u, axialNonZero, notable, points: an.points } };
