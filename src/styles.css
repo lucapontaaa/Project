@@ -27,3 +27,8 @@ h2 { font-size: 15px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 0 0 6px; 
 .steps .step { margin-bottom: 16px; } .steps .eq { overflow-x: auto; margin-left: 32px; } .steps p { margin: 4px 0 4px 32px; }
 .result { margin: 6px 0 0 32px; padding: 6px 10px; border-left: 3px solid var(--ok); background: color-mix(in srgb, var(--ok) 8%, transparent); border-radius: 4px; overflow-x: auto; }
 .stepno { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: var(--acc); color: #fff; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; margin-right: 8px; }
+.dots { display: flex; gap: 6px; margin: 8px 0; } .dots span { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.dots span.on { background: var(--acc); } .dots span.done { background: var(--ok); }
+.stepper .eq { overflow-x: auto; margin-left: 32px; } .stepper p { margin: 4px 0 4px 32px; }
+.details { margin: 8px 0 0 32px; padding: 6px 10px; border-left: 3px solid var(--line); }
+.details p { margin: 4px 0; }
