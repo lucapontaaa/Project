@@ -1,0 +1,1630 @@
+{
+  "about": "Reference catalogue of beams the solver is verified against. Expected values are written by hand (from the professor's material or classic results) and cross-checked by test-cases/verify_catalogue.py, an independent SymPy oracle.",
+  "conventions": {
+    "axes": "s along e1 (to the right), e2 up; positions are sympy expressions in l, relative to the case's origin",
+    "loads": "force/dforce: 'value' = magnitude (sympy expr), 'dir' = degrees counter-clockwise from e1, multiple of 45; couple/dcouple: 'value' counter-clockwise positive",
+    "internal_forces": "R' + f = 0, M' + T + m = 0 (T = -M' - m); N = R.e1, T = R.e2 where R(s) is the force the part right of s exerts on the part left of s",
+    "constitutive": "M = EI w'', N = EA u'; positive M stretches bottom fibres; phi = w'",
+    "reactions": "per constraint name: R1 (along e1), R2 (along e2), Rm (couple, counter-clockwise)",
+    "couple_at_hinge": "a couple on an internal hinge has 'side': 'left' | 'right' (which rod it acts on)",
+    "symbols": "F, q, m, l, EI, EA, phi0, delta; sqrt(2) allowed",
+    "imposed": "a constraint may carry 'imposed': {'u'|'w'|'phi': expr} — an imposed displacement/rotation (settlement); symbols phi0, delta"
+  },
+  "cases": [
+    {
+      "id": "prof-ex1-overhang-elastic-line",
+      "source": "Exercises 2025_11_28_WithSolutions.pdf, Exercise 1 (pages 1-2)",
+      "note": "The sheet writes T with the opposite sign (-F, F/2). Values below follow M' + T + m = 0, confirmed by the user.",
+      "beam": {
+        "from": "-l",
+        "to": "3*l",
+        "items": [
+          {
+            "kind": "pin",
+            "name": "B",
+            "at": "0"
+          },
+          {
+            "kind": "roller",
+            "name": "C",
+            "at": "2*l"
+          },
+          {
+            "kind": "force",
+            "at": "-l",
+            "value": "F",
+            "dir": 270
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 0,
+        "reactions": {
+          "B": {
+            "R1": "0",
+            "R2": "3*F/2"
+          },
+          "C": {
+            "R2": "-F/2"
+          }
+        },
+        "N": [
+          [
+            "-l",
+            "3*l",
+            "0"
+          ]
+        ],
+        "T": [
+          [
+            "-l",
+            "0",
+            "F"
+          ],
+          [
+            "0",
+            "2*l",
+            "-F/2"
+          ],
+          [
+            "2*l",
+            "3*l",
+            "0"
+          ]
+        ],
+        "M": [
+          [
+            "-l",
+            "0",
+            "-F*(s + l)"
+          ],
+          [
+            "0",
+            "2*l",
+            "-F*(2*l - s)/2"
+          ],
+          [
+            "2*l",
+            "3*l",
+            "0"
+          ]
+        ],
+        "values": {
+          "phi(-l)": "7*F*l**2/(6*EI)",
+          "phi(0)": "2*F*l**2/(3*EI)",
+          "phi(2*l)": "-F*l**2/(3*EI)",
+          "phi(3*l)": "-F*l**2/(3*EI)",
+          "w(-l)": "-F*l**3/EI",
+          "w(3*l)": "-F*l**3/(3*EI)"
+        }
+      }
+    },
+    {
+      "id": "prof-ex2-simply-supported-q-plv",
+      "source": "Exercises 2025_11_28_WithSolutions.pdf, Exercise 2 (pages 1, 3); PLV.pdf examples",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "pin",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "roller",
+            "name": "B",
+            "at": "l"
+          },
+          {
+            "kind": "dforce",
+            "from": "0",
+            "to": "l",
+            "value": "q",
+            "dir": 270
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 0,
+        "reactions": {
+          "A": {
+            "R1": "0",
+            "R2": "q*l/2"
+          },
+          "B": {
+            "R2": "q*l/2"
+          }
+        },
+        "N": [
+          [
+            "0",
+            "l",
+            "0"
+          ]
+        ],
+        "T": [
+          [
+            "0",
+            "l",
+            "q*s - q*l/2"
+          ]
+        ],
+        "M": [
+          [
+            "0",
+            "l",
+            "q*(l*s - s**2)/2"
+          ]
+        ],
+        "values": {
+          "phi(0)": "-q*l**3/(24*EI)",
+          "phi(l)": "q*l**3/(24*EI)",
+          "w(l/2)": "-5*q*l**4/(384*EI)",
+          "u(l)": "0",
+          "M(l/2)": "q*l**2/8"
+        }
+      }
+    },
+    {
+      "id": "plv-notes-cantilever-tip-force",
+      "source": "PLV.pdf, Algorithm #1 example (pages 11-12)",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "fixed",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "force",
+            "at": "l",
+            "value": "F",
+            "dir": 270
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 0,
+        "reactions": {
+          "A": {
+            "R1": "0",
+            "R2": "F",
+            "Rm": "F*l"
+          }
+        },
+        "N": [
+          [
+            "0",
+            "l",
+            "0"
+          ]
+        ],
+        "T": [
+          [
+            "0",
+            "l",
+            "-F"
+          ]
+        ],
+        "M": [
+          [
+            "0",
+            "l",
+            "-F*(l - s)"
+          ]
+        ],
+        "values": {
+          "phi(l)": "-F*l**2/(2*EI)",
+          "w(l)": "-F*l**3/(3*EI)"
+        }
+      }
+    },
+    {
+      "id": "plv-notes-cantilever-tip-couple",
+      "source": "PLV.pdf, examples of exercises (page 12): w(l), omega(l)",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "fixed",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "couple",
+            "at": "l",
+            "value": "m"
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 0,
+        "reactions": {
+          "A": {
+            "R1": "0",
+            "R2": "0",
+            "Rm": "-m"
+          }
+        },
+        "T": [
+          [
+            "0",
+            "l",
+            "0"
+          ]
+        ],
+        "M": [
+          [
+            "0",
+            "l",
+            "m"
+          ]
+        ],
+        "values": {
+          "phi(l)": "m*l/EI",
+          "w(l)": "m*l**2/(2*EI)"
+        }
+      }
+    },
+    {
+      "id": "plv-notes-simply-supported-end-couple",
+      "source": "PLV.pdf, examples of exercises (page 12): couple m at s = l, omega(0), omega(l)",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "pin",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "roller",
+            "name": "B",
+            "at": "l"
+          },
+          {
+            "kind": "couple",
+            "at": "l",
+            "value": "m"
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 0,
+        "reactions": {
+          "A": {
+            "R1": "0",
+            "R2": "m/l"
+          },
+          "B": {
+            "R2": "-m/l"
+          }
+        },
+        "T": [
+          [
+            "0",
+            "l",
+            "-m/l"
+          ]
+        ],
+        "M": [
+          [
+            "0",
+            "l",
+            "m*s/l"
+          ]
+        ],
+        "values": {
+          "phi(0)": "-m*l/(6*EI)",
+          "phi(l)": "m*l/(3*EI)"
+        }
+      }
+    },
+    {
+      "id": "plv-notes-cantilever-mid-couple",
+      "source": "PLV.pdf, examples of exercises (page 12): couple m at s = l/2",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "fixed",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "couple",
+            "at": "l/2",
+            "value": "m"
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 0,
+        "reactions": {
+          "A": {
+            "R1": "0",
+            "R2": "0",
+            "Rm": "-m"
+          }
+        },
+        "M": [
+          [
+            "0",
+            "l/2",
+            "m"
+          ],
+          [
+            "l/2",
+            "l",
+            "0"
+          ]
+        ],
+        "values": {
+          "phi(l/2)": "m*l/(2*EI)",
+          "w(l/2)": "m*l**2/(8*EI)",
+          "phi(l)": "m*l/(2*EI)",
+          "w(l)": "3*m*l**2/(8*EI)"
+        }
+      }
+    },
+    {
+      "id": "prof-2022-11-15-ex1-simply-supported-midspan-force",
+      "source": "Exercises 2022_11_15_Solutions.pdf Ex 1; Lecture14.pdf (Lecture 11-12)",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "pin",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "roller",
+            "name": "B",
+            "at": "l"
+          },
+          {
+            "kind": "force",
+            "at": "l/2",
+            "value": "F",
+            "dir": 270
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 0,
+        "reactions": {
+          "A": {
+            "R1": "0",
+            "R2": "F/2"
+          },
+          "B": {
+            "R2": "F/2"
+          }
+        },
+        "N": [
+          [
+            "0",
+            "l",
+            "0"
+          ]
+        ],
+        "T": [
+          [
+            "0",
+            "l/2",
+            "-F/2"
+          ],
+          [
+            "l/2",
+            "l",
+            "F/2"
+          ]
+        ],
+        "M": [
+          [
+            "0",
+            "l/2",
+            "F*s/2"
+          ],
+          [
+            "l/2",
+            "l",
+            "F*(l - s)/2"
+          ]
+        ],
+        "values": {
+          "phi(0)": "-F*l**2/(16*EI)",
+          "phi(l/2)": "0",
+          "phi(l)": "F*l**2/(16*EI)",
+          "w(l/2)": "-F*l**3/(48*EI)",
+          "u(l)": "0"
+        }
+      }
+    },
+    {
+      "id": "prof-2025-11-05-ex1-overhang-end-force",
+      "source": "Exercises 2025_11_05_Solutions.pdf Ex 1",
+      "beam": {
+        "from": "-l",
+        "to": "3*l",
+        "items": [
+          {
+            "kind": "pin",
+            "name": "B",
+            "at": "0"
+          },
+          {
+            "kind": "roller",
+            "name": "C",
+            "at": "2*l"
+          },
+          {
+            "kind": "force",
+            "at": "3*l",
+            "value": "F",
+            "dir": 270
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 0,
+        "reactions": {
+          "B": {
+            "R1": "0",
+            "R2": "-F/2"
+          },
+          "C": {
+            "R2": "3*F/2"
+          }
+        },
+        "N": [
+          [
+            "-l",
+            "3*l",
+            "0"
+          ]
+        ],
+        "T": [
+          [
+            "-l",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "2*l",
+            "F/2"
+          ],
+          [
+            "2*l",
+            "3*l",
+            "-F"
+          ]
+        ],
+        "M": [
+          [
+            "-l",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "2*l",
+            "-F*s/2"
+          ],
+          [
+            "2*l",
+            "3*l",
+            "-F*l + F*(s - 2*l)"
+          ]
+        ],
+        "values": {
+          "phi(-l)": "F*l**2/(3*EI)",
+          "phi(0)": "F*l**2/(3*EI)",
+          "phi(2*l)": "-2*F*l**2/(3*EI)"
+        }
+      }
+    },
+    {
+      "id": "prof-2025-11-05-ex2-distributed-couple",
+      "source": "Exercises 2025_11_05_Solutions.pdf Ex 2",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "pin",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "roller",
+            "name": "B",
+            "at": "l"
+          },
+          {
+            "kind": "dcouple",
+            "from": "0",
+            "to": "l",
+            "value": "m"
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 0,
+        "reactions": {
+          "A": {
+            "R1": "0",
+            "R2": "m"
+          },
+          "B": {
+            "R2": "-m"
+          }
+        },
+        "N": [
+          [
+            "0",
+            "l",
+            "0"
+          ]
+        ],
+        "T": [
+          [
+            "0",
+            "l",
+            "-m"
+          ]
+        ],
+        "M": [
+          [
+            "0",
+            "l",
+            "0"
+          ]
+        ],
+        "values": {
+          "phi(0)": "0",
+          "phi(l)": "0",
+          "w(l/2)": "0",
+          "u(l)": "0"
+        }
+      }
+    },
+    {
+      "id": "prof-2025-11-14-ex1-overhang-end-couple",
+      "source": "Exercises 2025_11_14_WithSolutions.pdf Ex 1",
+      "beam": {
+        "from": "-l",
+        "to": "3*l",
+        "items": [
+          {
+            "kind": "pin",
+            "name": "B",
+            "at": "0"
+          },
+          {
+            "kind": "roller",
+            "name": "C",
+            "at": "2*l"
+          },
+          {
+            "kind": "couple",
+            "at": "-l",
+            "value": "m"
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 0,
+        "reactions": {
+          "B": {
+            "R1": "0",
+            "R2": "m/(2*l)"
+          },
+          "C": {
+            "R2": "-m/(2*l)"
+          }
+        },
+        "N": [
+          [
+            "-l",
+            "3*l",
+            "0"
+          ]
+        ],
+        "T": [
+          [
+            "-l",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "2*l",
+            "-m/(2*l)"
+          ],
+          [
+            "2*l",
+            "3*l",
+            "0"
+          ]
+        ],
+        "M": [
+          [
+            "-l",
+            "0",
+            "-m"
+          ],
+          [
+            "0",
+            "2*l",
+            "m*(s/(2*l) - 1)"
+          ],
+          [
+            "2*l",
+            "3*l",
+            "0"
+          ]
+        ],
+        "values": {
+          "phi(0)": "2*m*l/(3*EI)"
+        }
+      }
+    },
+    {
+      "id": "prof-2025-11-14-ex2-support-on-hinge",
+      "source": "Exercises 2025_11_14_WithSolutions.pdf Ex 2",
+      "note": "Pin constraint ON an internal hinge at B (allowed: pin or roller on an internal hinge, confirmed by the user). Flexurally isostatic; degree 1 only because of the two axial constraints. The couple at A is drawn CLOCKWISE on the sheet (text says 'm e3'); the sheet's results match a clockwise couple, so value = -m (counter-clockwise positive).",
+      "beam": {
+        "from": "0",
+        "to": "4*l",
+        "items": [
+          {
+            "kind": "pin",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "hinge",
+            "at": "l"
+          },
+          {
+            "kind": "pin",
+            "name": "B",
+            "at": "l"
+          },
+          {
+            "kind": "roller",
+            "name": "C",
+            "at": "3*l"
+          },
+          {
+            "kind": "couple",
+            "at": "0",
+            "value": "-m"
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 1,
+        "reactions": {
+          "A": {
+            "R2": "-m/l"
+          },
+          "B": {
+            "R2": "m/l"
+          },
+          "C": {
+            "R2": "0"
+          }
+        },
+        "T": [
+          [
+            "0",
+            "l",
+            "m/l"
+          ],
+          [
+            "l",
+            "4*l",
+            "0"
+          ]
+        ],
+        "M": [
+          [
+            "0",
+            "l",
+            "m - m*s/l"
+          ],
+          [
+            "l",
+            "4*l",
+            "0"
+          ]
+        ],
+        "values": {
+          "phi(0)": "-m*l/(3*EI)",
+          "phi(l)": "m*l/(6*EI)",
+          "phi(2*l)": "0",
+          "w(4*l)": "0"
+        }
+      }
+    },
+    {
+      "id": "lecture11-simply-supported-midspan-couple",
+      "source": "Lecture14.pdf, Lecture 11 'Other exercises': w(l/2) = ?",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "pin",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "roller",
+            "name": "B",
+            "at": "l"
+          },
+          {
+            "kind": "couple",
+            "at": "l/2",
+            "value": "m"
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 0,
+        "reactions": {
+          "A": {
+            "R1": "0",
+            "R2": "m/l"
+          },
+          "B": {
+            "R2": "-m/l"
+          }
+        },
+        "values": {
+          "w(l/2)": "0"
+        }
+      }
+    },
+    {
+      "id": "lecture11-pin-pin-axial-force",
+      "source": "Lecture14.pdf, Lecture 11 'Other exercises': F = F e1 at s = l/2, pin-pin (axially hyperstatic)",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "pin",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "pin",
+            "name": "B",
+            "at": "l"
+          },
+          {
+            "kind": "force",
+            "at": "l/2",
+            "value": "F",
+            "dir": 0
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 1,
+        "reactions": {
+          "A": {
+            "R1": "-F/2",
+            "R2": "0"
+          },
+          "B": {
+            "R1": "-F/2",
+            "R2": "0"
+          }
+        },
+        "N": [
+          [
+            "0",
+            "l/2",
+            "F/2"
+          ],
+          [
+            "l/2",
+            "l",
+            "-F/2"
+          ]
+        ],
+        "values": {
+          "u(l/2)": "F*l/(4*EA)"
+        }
+      }
+    },
+    {
+      "id": "prof-lecture12-ex2-imposed-rotation",
+      "source": "Lecture14.pdf, Lecture 12 Exercise 2; Exercises 2022_11_15_Solutions.pdf Ex 2 (the professor's hyperstatic example)",
+      "note": "Hyperstatic, no loads: imposed rotation w'(0) = phi at the fixed support. Solved by the professor with EI w'''' = M'' = 0.",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "fixed",
+            "name": "A",
+            "at": "0",
+            "imposed": {
+              "phi": "phi0"
+            }
+          },
+          {
+            "kind": "roller",
+            "name": "B",
+            "at": "l"
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 1,
+        "reactions": {
+          "A": {
+            "R1": "0",
+            "R2": "3*EI*phi0/l**2",
+            "Rm": "3*EI*phi0/l"
+          },
+          "B": {
+            "R2": "-3*EI*phi0/l**2"
+          }
+        },
+        "N": [
+          [
+            "0",
+            "l",
+            "0"
+          ]
+        ],
+        "T": [
+          [
+            "0",
+            "l",
+            "-3*EI*phi0/l**2"
+          ]
+        ],
+        "M": [
+          [
+            "0",
+            "l",
+            "-3*EI*phi0*(l - s)/l**2"
+          ]
+        ],
+        "values": {
+          "phi(l)": "-phi0/2",
+          "w(0)": "0",
+          "M(0)": "-3*EI*phi0/l"
+        }
+      }
+    },
+    {
+      "id": "derived-propped-cantilever-settlement",
+      "source": "classic result: settlement delta (downwards) of the roller of a propped cantilever",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "fixed",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "roller",
+            "name": "B",
+            "at": "l",
+            "imposed": {
+              "w": "-delta"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 1,
+        "reactions": {
+          "A": {
+            "R1": "0",
+            "R2": "3*EI*delta/l**3",
+            "Rm": "3*EI*delta/l**2"
+          },
+          "B": {
+            "R2": "-3*EI*delta/l**3"
+          }
+        },
+        "M": [
+          [
+            "0",
+            "l",
+            "-3*EI*delta*(l - s)/l**3"
+          ]
+        ],
+        "values": {
+          "w(l)": "-delta",
+          "M(0)": "-3*EI*delta/l**2"
+        }
+      }
+    },
+    {
+      "id": "derived-propped-cantilever-q",
+      "source": "classic result (degree 1)",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "fixed",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "roller",
+            "name": "B",
+            "at": "l"
+          },
+          {
+            "kind": "dforce",
+            "from": "0",
+            "to": "l",
+            "value": "q",
+            "dir": 270
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 1,
+        "reactions": {
+          "A": {
+            "R1": "0",
+            "R2": "5*q*l/8",
+            "Rm": "q*l**2/8"
+          },
+          "B": {
+            "R2": "3*q*l/8"
+          }
+        },
+        "T": [
+          [
+            "0",
+            "l",
+            "3*q*l/8 - q*(l - s)"
+          ]
+        ],
+        "M": [
+          [
+            "0",
+            "l",
+            "3*q*l*(l - s)/8 - q*(l - s)**2/2"
+          ]
+        ],
+        "values": {
+          "M(0)": "-q*l**2/8",
+          "M(5*l/8)": "9*q*l**2/128",
+          "phi(l)": "q*l**3/(48*EI)"
+        }
+      }
+    },
+    {
+      "id": "derived-propped-cantilever-midspan-force",
+      "source": "classic result (degree 1)",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "fixed",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "roller",
+            "name": "B",
+            "at": "l"
+          },
+          {
+            "kind": "force",
+            "at": "l/2",
+            "value": "F",
+            "dir": 270
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 1,
+        "reactions": {
+          "A": {
+            "R1": "0",
+            "R2": "11*F/16",
+            "Rm": "3*F*l/16"
+          },
+          "B": {
+            "R2": "5*F/16"
+          }
+        },
+        "values": {
+          "M(0)": "-3*F*l/16",
+          "M(l/2)": "5*F*l/32"
+        }
+      }
+    },
+    {
+      "id": "derived-two-span-continuous-q",
+      "source": "classic result (degree 1)",
+      "beam": {
+        "from": "0",
+        "to": "2*l",
+        "items": [
+          {
+            "kind": "pin",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "roller",
+            "name": "B",
+            "at": "l"
+          },
+          {
+            "kind": "roller",
+            "name": "C",
+            "at": "2*l"
+          },
+          {
+            "kind": "dforce",
+            "from": "0",
+            "to": "2*l",
+            "value": "q",
+            "dir": 270
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 1,
+        "reactions": {
+          "A": {
+            "R1": "0",
+            "R2": "3*q*l/8"
+          },
+          "B": {
+            "R2": "5*q*l/4"
+          },
+          "C": {
+            "R2": "3*q*l/8"
+          }
+        },
+        "values": {
+          "M(l)": "-q*l**2/8",
+          "M(3*l/8)": "9*q*l**2/128",
+          "M(13*l/8)": "9*q*l**2/128"
+        }
+      }
+    },
+    {
+      "id": "derived-three-span-continuous-q",
+      "source": "classic result (degree 2)",
+      "beam": {
+        "from": "0",
+        "to": "3*l",
+        "items": [
+          {
+            "kind": "pin",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "roller",
+            "name": "B",
+            "at": "l"
+          },
+          {
+            "kind": "roller",
+            "name": "C",
+            "at": "2*l"
+          },
+          {
+            "kind": "roller",
+            "name": "D",
+            "at": "3*l"
+          },
+          {
+            "kind": "dforce",
+            "from": "0",
+            "to": "3*l",
+            "value": "q",
+            "dir": 270
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 2,
+        "reactions": {
+          "A": {
+            "R1": "0",
+            "R2": "2*q*l/5"
+          },
+          "B": {
+            "R2": "11*q*l/10"
+          },
+          "C": {
+            "R2": "11*q*l/10"
+          },
+          "D": {
+            "R2": "2*q*l/5"
+          }
+        },
+        "values": {
+          "M(l)": "-q*l**2/10",
+          "M(2*l)": "-q*l**2/10"
+        }
+      }
+    },
+    {
+      "id": "derived-fixed-roller-roller-q",
+      "source": "three-moment equation by hand (degree 2)",
+      "beam": {
+        "from": "0",
+        "to": "2*l",
+        "items": [
+          {
+            "kind": "fixed",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "roller",
+            "name": "B",
+            "at": "l"
+          },
+          {
+            "kind": "roller",
+            "name": "C",
+            "at": "2*l"
+          },
+          {
+            "kind": "dforce",
+            "from": "0",
+            "to": "2*l",
+            "value": "q",
+            "dir": 270
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 2,
+        "reactions": {
+          "A": {
+            "R1": "0",
+            "R2": "13*q*l/28",
+            "Rm": "q*l**2/14"
+          },
+          "B": {
+            "R2": "8*q*l/7"
+          },
+          "C": {
+            "R2": "11*q*l/28"
+          }
+        },
+        "values": {
+          "M(0)": "-q*l**2/14",
+          "M(l)": "-3*q*l**2/28"
+        }
+      }
+    },
+    {
+      "id": "derived-inclined-force-45",
+      "source": "hand computation; exercises the sqrt(2) field and axial results",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "pin",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "roller",
+            "name": "B",
+            "at": "l"
+          },
+          {
+            "kind": "force",
+            "at": "l/2",
+            "value": "F",
+            "dir": 315
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 0,
+        "reactions": {
+          "A": {
+            "R1": "-sqrt(2)*F/2",
+            "R2": "sqrt(2)*F/4"
+          },
+          "B": {
+            "R2": "sqrt(2)*F/4"
+          }
+        },
+        "N": [
+          [
+            "0",
+            "l/2",
+            "sqrt(2)*F/2"
+          ],
+          [
+            "l/2",
+            "l",
+            "0"
+          ]
+        ],
+        "values": {
+          "M(l/2)": "sqrt(2)*F*l/8",
+          "u(l)": "sqrt(2)*F*l/(4*EA)"
+        }
+      }
+    },
+    {
+      "id": "derived-gerber-hinge-q",
+      "source": "hand computation (isostatic with internal hinge)",
+      "beam": {
+        "from": "0",
+        "to": "2*l",
+        "items": [
+          {
+            "kind": "fixed",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "hinge",
+            "at": "l"
+          },
+          {
+            "kind": "roller",
+            "name": "C",
+            "at": "2*l"
+          },
+          {
+            "kind": "dforce",
+            "from": "0",
+            "to": "2*l",
+            "value": "q",
+            "dir": 270
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 0,
+        "reactions": {
+          "A": {
+            "R1": "0",
+            "R2": "3*q*l/2",
+            "Rm": "q*l**2"
+          },
+          "C": {
+            "R2": "q*l/2"
+          }
+        },
+        "M": [
+          [
+            "0",
+            "2*l",
+            "q*(2*l - s)*(s - l)/2"
+          ]
+        ],
+        "values": {
+          "M(0)": "-q*l**2",
+          "M(l)": "0",
+          "M(3*l/2)": "q*l**2/8"
+        }
+      }
+    },
+    {
+      "id": "derived-couple-on-hinge-right",
+      "source": "hand computation (couple on internal hinge, acting on the right rod)",
+      "beam": {
+        "from": "0",
+        "to": "2*l",
+        "items": [
+          {
+            "kind": "fixed",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "hinge",
+            "at": "l"
+          },
+          {
+            "kind": "roller",
+            "name": "C",
+            "at": "2*l"
+          },
+          {
+            "kind": "couple",
+            "at": "l",
+            "value": "m",
+            "side": "right"
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 0,
+        "reactions": {
+          "A": {
+            "R1": "0",
+            "R2": "m/l",
+            "Rm": "m"
+          },
+          "C": {
+            "R2": "-m/l"
+          }
+        },
+        "M": [
+          [
+            "0",
+            "l",
+            "-m*(l - s)/l"
+          ],
+          [
+            "l",
+            "2*l",
+            "-m*(2*l - s)/l"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "derived-couple-on-hinge-left",
+      "source": "hand computation (couple on internal hinge, acting on the left rod)",
+      "beam": {
+        "from": "0",
+        "to": "2*l",
+        "items": [
+          {
+            "kind": "fixed",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "hinge",
+            "at": "l"
+          },
+          {
+            "kind": "roller",
+            "name": "C",
+            "at": "2*l"
+          },
+          {
+            "kind": "couple",
+            "at": "l",
+            "value": "m",
+            "side": "left"
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 0,
+        "reactions": {
+          "A": {
+            "R1": "0",
+            "R2": "0",
+            "Rm": "-m"
+          },
+          "C": {
+            "R2": "0"
+          }
+        },
+        "M": [
+          [
+            "0",
+            "l",
+            "m"
+          ],
+          [
+            "l",
+            "2*l",
+            "0"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "labile-pin-hinge-roller",
+      "source": "lability check",
+      "beam": {
+        "from": "0",
+        "to": "2*l",
+        "items": [
+          {
+            "kind": "pin",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "hinge",
+            "at": "l"
+          },
+          {
+            "kind": "roller",
+            "name": "C",
+            "at": "2*l"
+          },
+          {
+            "kind": "dforce",
+            "from": "0",
+            "to": "2*l",
+            "value": "q",
+            "dir": 270
+          }
+        ]
+      },
+      "expected": {
+        "status": "labile"
+      }
+    },
+    {
+      "id": "labile-axial-two-rollers",
+      "source": "lability check: no constraint along e1, rejected even with transverse loads only",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "roller",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "roller",
+            "name": "B",
+            "at": "l"
+          },
+          {
+            "kind": "dforce",
+            "from": "0",
+            "to": "l",
+            "value": "q",
+            "dir": 270
+          }
+        ]
+      },
+      "expected": {
+        "status": "labile"
+      }
+    },
+    {
+      "id": "derived-fixed-fixed-q",
+      "source": "classic result (degree 3 under the exact-rank rule: 2 flexural + 1 axial)",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "fixed",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "fixed",
+            "name": "B",
+            "at": "l"
+          },
+          {
+            "kind": "dforce",
+            "from": "0",
+            "to": "l",
+            "value": "q",
+            "dir": 270
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 3,
+        "reactions": {
+          "A": {
+            "R1": "0",
+            "R2": "q*l/2",
+            "Rm": "q*l**2/12"
+          },
+          "B": {
+            "R1": "0",
+            "R2": "q*l/2",
+            "Rm": "-q*l**2/12"
+          }
+        },
+        "M": [
+          [
+            "0",
+            "l",
+            "q*(6*l*s - 6*s**2 - l**2)/12"
+          ]
+        ],
+        "values": {
+          "M(0)": "-q*l**2/12",
+          "M(l/2)": "q*l**2/24",
+          "w(l/2)": "-q*l**4/(384*EI)"
+        }
+      }
+    },
+    {
+      "id": "degree4-fixed-fixed-roller",
+      "source": "scope check: degree 4 is beyond the site's limit of 3",
+      "beam": {
+        "from": "0",
+        "to": "2*l",
+        "items": [
+          {
+            "kind": "fixed",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "roller",
+            "name": "B",
+            "at": "l"
+          },
+          {
+            "kind": "fixed",
+            "name": "C",
+            "at": "2*l"
+          },
+          {
+            "kind": "dforce",
+            "from": "0",
+            "to": "2*l",
+            "value": "q",
+            "dir": 270
+          }
+        ]
+      },
+      "expected": {
+        "status": "out_of_scope",
+        "degree": 4
+      }
+    }
+  ]
+}
