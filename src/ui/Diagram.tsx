@@ -1,0 +1,53 @@
+// One results diagram (M, T, N, w or u) drawn by sampling a Piecewise with every symbol = 1.
+// Course conventions: M on the tensioned-fibre side (M axis downward); T, N, w, u axis upward.
+import type { Piecewise, Scalar } from '../algebra';
+import { Tex } from './Tex';
+
+const W = 520, H = 160, X0 = 40, X1 = W - 20;
+const COLORS: Record<string, string> = { M: 'var(--acc)', T: 'var(--load)', N: 'var(--load)', w: 'var(--ok)', u: 'var(--ok)' };
+
+export interface Label { s: number; v: number; text: string }
+
+export function Diagram({ name, f, points, names, labels }: { name: 'M' | 'T' | 'N' | 'w' | 'u'; f: Piecewise; points: Scalar[]; names: string[]; labels: Label[] }) {
+  const a = points[0].evaluate(), b = points[points.length - 1].evaluate();
+  const X = (s: number) => X0 + ((s - a) / (b - a)) * (X1 - X0);
+  const samples: [number, number][] = [];
+  for (const pc of f.pieces) {
+    const p = pc.from.evaluate(), q = pc.to.evaluate();
+    for (let i = 0; i <= 60; i++) { const s = p + ((q - p) * i) / 60; samples.push([s, pc.poly.evaluate(s)]); }
+  }
+  const vmax = Math.max(1e-9, ...samples.map(([, v]) => Math.abs(v)));
+  const mid = H / 2, sc = (H / 2 - 22) / vmax, sign = name === 'M' ? 1 : -1;
+  const Y = (v: number) => mid + sign * v * sc;
+  const color = COLORS[name];
+  const path = `M${X(a)} ${mid} ` + samples.map(([s, v]) => `L${X(s)} ${Y(v)}`).join(' ') + ` L${X(b)} ${mid} Z`;
+  const isZero = f.pieces.every((p) => p.poly.isZero());
+  const title = name === 'w' ? 'w(s)' : `${name}(s)`;
+
+  return (
+    <div class="card diagram" data-diagram={name}>
+      <h2>{title}</h2>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }} aria-label={`${title} diagram`}>
+        <path d={path} fill={name === 'w' || name === 'u' ? 'none' : color} fill-opacity={0.14} stroke={color} stroke-width="1.8" />
+        {name !== 'w' && name !== 'u' &&
+          samples.filter((_, i) => i % 6 === 0).map(([s, v], i) => <line key={i} x1={X(s)} y1={mid} x2={X(s)} y2={Y(v)} stroke={color} stroke-opacity=".35" />)}
+        <line x1={X0 - 10} y1={mid} x2={X1 + 10} y2={mid} stroke="var(--mut)" />
+        <text x={X0 - 14} y={name === 'M' ? H - 4 : 12} font-size="12" fill="var(--mut)" text-anchor="end">{name === 'M' ? 'M ↓' : `${name} ↑`}</text>
+        {points.map((p, i) => (
+          <g key={i}>
+            <line x1={X(p.evaluate())} y1={mid - 4} x2={X(p.evaluate())} y2={mid + 4} stroke="var(--mut)" />
+            <text x={X(p.evaluate())} y={name === 'M' ? 14 : H - 4} text-anchor="middle" font-size="11" fill="var(--mut)">{names[i]}</text>
+          </g>
+        ))}
+        {isZero && <text x={(X0 + X1) / 2} y={mid - 8} font-size="12" fill="var(--mut)" text-anchor="middle">{name} ≡ 0</text>}
+        {!isZero && labels.map((l, i) => (
+          <g key={i}>
+            <circle cx={X(l.s)} cy={Y(l.v)} r="3" fill={color} />
+            <text x={X(l.s) + 5} y={Y(l.v) + (sign * l.v > 0 ? 14 : -6)} font-size="12" fill={color}>{l.text}</text>
+          </g>
+        ))}
+      </svg>
+      <div class="formula"><Tex display latex={f.pieces.length === 1 ? `${name}(s) = ${f.pieces[0].poly.toLatex()}` : `${name}(s) = ${f.toLatex()}`} /></div>
+    </div>
+  );
+}

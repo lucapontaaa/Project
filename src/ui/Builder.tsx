@@ -31,7 +31,7 @@ export function describeAnalysis(a: Analysis): { ok: boolean; text: string } {
   }
 }
 
-export function Builder({ initial = EXAMPLE_FORM, onConfirm }: { initial?: Form; onConfirm: (beam: Beam, analysis: Analysis) => void }) {
+export function Builder({ initial = EXAMPLE_FORM, onConfirm }: { initial?: Form; onConfirm: (beam: Beam, analysis: Analysis, form: Form) => void }) {
   const [form, setForm] = useState<Form>(initial);
   const conv = useMemo(() => formToBeam(form), [form]);
   const analysis = useMemo(() => (conv.ok ? analyze(conv.beam) : null), [conv]);
@@ -133,7 +133,7 @@ export function Builder({ initial = EXAMPLE_FORM, onConfirm }: { initial?: Form;
         {rowErrors.filter((e) => e.rowId === null).map((e, i) => <span key={i} class="msg err">{e.message}</span>)}
         {status && <span role="status" class={`msg ${status.ok ? 'ok' : 'err'}`}>{status.text}</span>}
         <span style={{ flex: 1 }} />
-        <button class="primary" disabled={!canConfirm} onClick={() => conv.ok && analysis && onConfirm(conv.beam, analysis)}>Confirm structure</button>
+        <button class="primary" disabled={!canConfirm} onClick={() => conv.ok && analysis && onConfirm(conv.beam, analysis, form)}>Confirm structure</button>
       </div>
     </div>
   );
