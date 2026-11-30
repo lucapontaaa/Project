@@ -4,16 +4,8 @@ import { analyze, type Analysis, type Beam } from '../beam';
 import { DIRECTIONS, KIND_LABEL, SYMBOL_MENU, formToBeam, type Form, type Row, type RowKind } from './form';
 import { Sketch } from './Sketch';
 
-/** The professor's Exercise 1 (28/11/2025) as a starting example. */
-export const EXAMPLE_FORM: Form = {
-  length: '4l',
-  originFromLeft: 'l',
-  rows: [
-    { id: 1, kind: 'pin', name: 'B', s: '0' },
-    { id: 2, kind: 'roller', name: 'C', s: '2l' },
-    { id: 3, kind: 'force', s: '-l', coef: '1', sym: 'F', dir: 270 },
-  ],
-};
+/** What the site opens on: an empty beam of length l with the origin at its left end. */
+export const EMPTY_FORM: Form = { length: 'l', originFromLeft: '0', rows: [] };
 
 const IMPOSABLE: Record<'fixed' | 'pin' | 'roller', ('u' | 'w' | 'phi')[]> = { fixed: ['u', 'w', 'phi'], pin: ['u', 'w'], roller: ['w'] };
 const IMPOSED_LABEL = { u: 'u', w: 'w', phi: 'φ' };
@@ -31,7 +23,7 @@ export function describeAnalysis(a: Analysis): { ok: boolean; text: string } {
   }
 }
 
-export function Builder({ initial = EXAMPLE_FORM, onConfirm }: { initial?: Form; onConfirm: (beam: Beam, analysis: Analysis, form: Form) => void }) {
+export function Builder({ initial = EMPTY_FORM, onConfirm }: { initial?: Form; onConfirm: (beam: Beam, analysis: Analysis, form: Form) => void }) {
   const [form, setForm] = useState<Form>(initial);
   const conv = useMemo(() => formToBeam(form), [form]);
   const analysis = useMemo(() => (conv.ok ? analyze(conv.beam) : null), [conv]);
@@ -131,7 +123,9 @@ export function Builder({ initial = EXAMPLE_FORM, onConfirm }: { initial?: Form;
 
       <div class="card row">
         {rowErrors.filter((e) => e.rowId === null).map((e, i) => <span key={i} class="msg err">{e.message}</span>)}
-        {status && <span role="status" class={`msg ${status.ok ? 'ok' : 'err'}`}>{status.text}</span>}
+        {status && (form.rows.length === 0
+          ? <span role="status" class="hint">Add supports and loads to build the beam.</span>
+          : <span role="status" class={`msg ${status.ok ? 'ok' : 'err'}`}>{status.text}</span>)}
         <span style={{ flex: 1 }} />
         <button class="primary" disabled={!canConfirm} onClick={() => conv.ok && analysis && onConfirm(conv.beam, analysis, form)}>Confirm structure</button>
       </div>
