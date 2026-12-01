@@ -62,6 +62,9 @@ export function Sketch({ beam, reactions }: { beam: Beam; reactions?: Reaction[]
       els.push(<g key={key()}><line x1={x} y1={Y - 24} x2={x} y2={Y + 24} stroke="var(--fg)" stroke-width="2.5" />{[-20, -12, -4, 4, 12, 20].map((d) => <line key={d} x1={x} y1={Y + d} x2={x + (left ? -8 : 8)} y2={Y + d + 8} stroke="var(--fg)" />)}</g>);
     }
     label(x, Y - 46, c.name, 'var(--mut)');
+    const imp = (['u', 'w', 'phi'] as const).filter((k) => c.imposed?.[k] && !c.imposed[k]!.isZero())
+      .map((k) => `${k === 'phi' ? 'w′' : k} = ${plain(c.imposed![k]!)}`).join(', ');
+    if (imp) label(x, Y - 64, imp, 'var(--load)');
   }
   for (const h of beam.hinges)
     els.push(<circle key={key()} cx={X(h.at.evaluate())} cy={Y} r="6" fill="var(--bg)" stroke="var(--fg)" stroke-width="2" />);

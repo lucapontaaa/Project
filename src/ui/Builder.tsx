@@ -50,7 +50,7 @@ export function Builder({ initial = EMPTY_FORM, onConfirm }: { initial?: Form; o
       <div class="card row">
         <label>Beam length <input class="s" aria-label="Beam length" value={form.length} onInput={(e) => setForm({ ...form, length: e.currentTarget.value })} /></label>
         <label>Origin of s, from the left end <input class="s" aria-label="Origin of s" value={form.originFromLeft} onInput={(e) => setForm({ ...form, originFromLeft: e.currentTarget.value })} /></label>
-        <span class="hint">Positions are multiples of l relative to the origin, e.g. <code>3l/2</code>, <code>-l</code>.</span>
+        <span class="hint">Positions are multiples of l relative to the origin, e.g. <code>3l/2</code>, <code>-l</code>. Imposed values are symbolic: <code>phi</code> for an angle (φ), <code>x</code> for a displacement (u, w).</span>
       </div>
 
       <div class="card">

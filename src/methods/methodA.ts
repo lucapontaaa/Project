@@ -2,7 +2,7 @@
 import { Piecewise, Scalar } from '../algebra';
 import { analyze, REACTIONS, type Beam } from '../beam';
 import {
-  axialDisplacement, cardinalEquations, choosePole, dirComponents, elasticLine, internalForces,
+  axialDisplacement, cardinalEquations, choosePole, dirComponents, elasticLine, internalForces, loadSymbols,
   notableValues, solveReactions, unknownLatex,
 } from '../mechanics';
 import { constraintLatex, eq, linearLatex, loadsLatex, piecewiseEq, plus, shifted, txt } from './present';
@@ -45,6 +45,7 @@ export function solveMethodA(beam: Beam): MethodOutcome {
   const { N, T, M } = internalForces(beam, reactions, a.segments);
   const axialNonZero = N.pieces.some((p) => !p.poly.isZero());
   const hasDistCouple = beam.loads.some((l) => l.kind === 'dcouple');
+  const independent = loadSymbols(beam).length > 1; // max/min of M would depend on the ratio of the symbols
   const Mpoints = a.points.flatMap((x) => [M.at(x, 'left'), M.at(x, 'right')]);
   const extremes = notableValues(beam, a.points, { M, T, w: M, phi: M }).filter((r) => r.label === 'M extreme');
   const mVals = [...Mpoints.map((v) => ({ v: v.evaluate(), tex: v.toLatex() }))];
@@ -57,7 +58,7 @@ export function solveMethodA(beam: Beam): MethodOutcome {
       eq(piecewiseEq('T', T)),
       eq(piecewiseEq('M', M)),
     ],
-    result: `M_{\\min} = ${mMin.tex},\\quad M_{\\max} = ${mMax.tex}${extremes.length ? ` \\ (\\text{plus extremes inside segments, see Notable values})` : ''}`,
+    result: independent ? undefined : `M_{\\min} = ${mMin.tex},\\quad M_{\\max} = ${mMax.tex}${extremes.length ? ` \\ (\\text{plus extremes inside segments, see Notable values})` : ''}`,
     details: [txt(`Check with the differential equations: M′ + T${hasDistCouple ? ' + m' : ''} = 0 and T′ + f₂ = 0 hold on every segment.`)],
   });
 
@@ -116,7 +117,7 @@ export function solveMethodA(beam: Beam): MethodOutcome {
     blocks: notable.map((row) =>
       eq(`${row.label.startsWith('s =') ? row.label : `\\text{${row.label}}\\ (s = ${row.cells.at ?? row.s.toLatex()})`}:\\quad ` + Object.entries(row.cells).filter(([k]) => !['at', 'from', 'to'].includes(k)).map(([k, v]) => `${k === 'phi' ? '\\varphi' : k} = ${v}`).join(',\\ ')),
     ),
-    result: `M_{\\min} = ${mMin.tex},\\quad M_{\\max} = ${mMax.tex}`,
+    result: independent ? undefined : `M_{\\min} = ${mMin.tex},\\quad M_{\\max} = ${mMax.tex}`,
   });
 
   return {

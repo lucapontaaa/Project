@@ -8,7 +8,7 @@ const catalogue = JSON.parse(readFileSync('test-cases/beams.json', 'utf8'));
 const hyperstatic = catalogue.cases.filter((c: { expected: { status: string; degree?: number } }) => c.expected.status === 'ok' && (c.expected.degree ?? 0) >= 1);
 
 describe('method (c): results match every hyperstatic catalogue beam', () => {
-  it('covers the expected number of beams', () => expect(hyperstatic.length).toBe(10));
+  it('covers the expected number of beams', () => expect(hyperstatic.length).toBe(14));
 
   for (const c of hyperstatic) {
     it(c.id, () => {

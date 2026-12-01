@@ -77,6 +77,7 @@ export class Poly {
       let raw = k.toLatex();
       const multi = / [+-] /.test(raw);
       let neg = false;
+      if (multi && this.degree === 0) { out = raw; return; }
       if (multi) raw = `\\left(${raw}\\right)`;
       else if (raw.startsWith('-')) { neg = true; raw = raw.slice(1); }
       if (sPart && raw === '1') raw = '';
