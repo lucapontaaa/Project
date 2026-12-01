@@ -7,6 +7,8 @@ import { answers, pointNames } from './answers';
 import { describeAnalysis } from './Builder';
 import { Diagram, type Label } from './Diagram';
 import { plain } from './plain';
+import { loadSymbols } from '../mechanics';
+import { drawingDefaults } from './drawing';
 import { Sketch } from './Sketch';
 import { MethodPanel } from './MethodPanel';
 import { Tex } from './Tex';
@@ -26,18 +28,12 @@ function keyLabels(f: Piecewise, points: Scalar[], extra: { s: number; v: Scalar
   return out;
 }
 
-/** Load symbols present in the beam's loads and imposed displacements (F, q, m, φ₀, δ). */
-function loadSymbols(beam: Beam): Sym[] {
-  const scalars: Scalar[] = [...beam.loads.map((l) => l.value), ...beam.constraints.flatMap((c) => Object.values(c.imposed ?? {}) as Scalar[])];
-  return (['F', 'q', 'm', 'phi0', 'delta'] as Sym[]).filter((s) => scalars.some((x) => x.evaluate({ [s]: 2 }) !== x.evaluate()));
-}
-
 export function Results({ beam, analysis, results, method, onEdit }: {
   beam: Beam; analysis: Analysis; results: R; steps?: Step[]; method: string; onEdit: () => void;
 }) {
   const names = pointNames(beam, results.points);
   const syms = loadSymbols(beam);
-  const [values, setValues] = useState<Partial<Record<Sym, number>>>({});
+  const [values, setValues] = useState<Partial<Record<Sym, number>>>(() => drawingDefaults(syms));
   const ans = answers(beam, results);
   const mExtremes = results.notable.filter((n) => n.label === 'M extreme').map((n) => ({ s: n.s.evaluate(), v: results.M.at(n.s, 'left') }));
   const diagrams: ['M' | 'T' | 'N' | 'w' | 'u', Piecewise, Label[]][] = [

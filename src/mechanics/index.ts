@@ -1,5 +1,5 @@
 // Shared mechanics toolkit used by the methods (internal to the solver; see ADR 0001).
-import { Piecewise, Poly, Scalar, rootsIn, solveLinear, type Piece } from '../algebra';
+import { Piecewise, Poly, Scalar, rootsIn, solveLinear, type Piece, type Sym } from '../algebra';
 import { REACTIONS, type Beam, type Constraint } from '../beam';
 
 export type Comp = 'R1' | 'R2' | 'Rm';
@@ -294,4 +294,10 @@ export function notableValues(beam: Beam, points: Scalar[], f: { M: Piecewise; T
     }
   }
   return rows;
+}
+
+/** Symbols appearing in the loads and in the imposed displacements; more than one means they are independent. */
+export function loadSymbols(beam: Beam): Sym[] {
+  const scalars: Scalar[] = [...beam.loads.map((l) => l.value), ...beam.constraints.flatMap((c) => Object.values(c.imposed ?? {}) as Scalar[])];
+  return (['F', 'q', 'm', 'phi0', 'delta', 'phi', 'x'] as Sym[]).filter((s) => scalars.some((v) => v.evaluate({ [s]: 2 }) !== v.evaluate()));
 }

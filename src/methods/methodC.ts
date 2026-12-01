@@ -2,9 +2,9 @@
 // integrate EI·w⁗ = f₂ − m′ and EA·u″ = −f₁ per segment, impose boundary and matching
 // conditions point by point, then get M, T, N from the derivatives.
 import { Piecewise, Poly, Scalar, solveLinear } from '../algebra';
-import { analyze, REACTIONS, type Beam, type Constraint } from '../beam';
+import { analyze, REACTIONS, type Beam } from '../beam';
 import { dirComponents, notableValues, unknownLatex, type Comp, type Reaction } from '../mechanics';
-import { constraintLatex, eq, loadsLatex, piecewiseEq, txt } from './present';
+import { constraintLatex, eq, imposedLatex, loadsLatex, piecewiseEq, txt } from './present';
 import type { MethodOutcome, Step } from './types';
 
 const EPS = 1e-9;
@@ -254,12 +254,4 @@ export function solveMethodC(beam: Beam): MethodOutcome {
   });
 
   return { ok: true, steps, results: { reactions, N, T, M, w, phi, u, axialNonZero, notable, points: pts } };
-}
-
-function imposedLatex(c: Constraint): string {
-  const parts: string[] = [];
-  if (c.imposed?.u) parts.push(`u(${c.name}) = ${c.imposed.u.toLatex()}`);
-  if (c.imposed?.w) parts.push(`w(${c.name}) = ${c.imposed.w.toLatex()}`);
-  if (c.imposed?.phi) parts.push(`w'(${c.name}) = ${c.imposed.phi.toLatex()}`);
-  return `\\text{imposed: } ${parts.join(',\\ ')}`;
 }

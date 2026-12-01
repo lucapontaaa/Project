@@ -5,7 +5,7 @@ import { Piecewise, Poly, Scalar, solveLinear } from '../algebra';
 import { analyze, REACTIONS, type Beam } from '../beam';
 import { dirComponents, notableValues, unknownLatex, type Comp, type Reaction } from '../mechanics';
 import { Xn, defaultRedundants, primaryStructure, type Affine, type Redundant } from './primary';
-import { constraintLatex, eq, linearLatex, loadsLatex, piecewiseEq, txt } from './present';
+import { constraintLatex, eq, imposedLatex, linearLatex, loadsLatex, piecewiseEq, txt } from './present';
 import type { MethodOutcome, Step } from './types';
 
 export type { Redundant };
@@ -80,7 +80,7 @@ export function solveMethodD(beam: Beam, redundants?: Redundant[]): MethodOutcom
   const steps: Step[] = [];
   steps.push({
     title: 'Structure and degree of indeterminacy',
-    blocks: [txt(`Beam from s = ${beam.from.toLatex()} to s = ${beam.to.toLatex()}.`), eq(constraintLatex(beam)), ...beam.hinges.map((h) => txt(`Internal hinge at s = ${h.at.toLatex()}.`)), ...loadsLatex(beam).map(eq),
+    blocks: [txt(`Beam from s = ${beam.from.toLatex()} to s = ${beam.to.toLatex()}.`), eq(constraintLatex(beam)), ...beam.constraints.filter((c) => c.imposed).map((c) => eq(imposedLatex(c))), ...beam.hinges.map((h) => txt(`Internal hinge at s = ${h.at.toLatex()}.`)), ...loadsLatex(beam).map(eq),
       eq(`\\text{degree} = ${d.total} = ${d.flexural}\\ \\text{flexural} + ${d.axial}\\ \\text{axial}`)],
     result: `\\text{hyperstatic, degree } ${d.total}`,
   });

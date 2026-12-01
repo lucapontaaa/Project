@@ -7,8 +7,8 @@
     "constitutive": "M = EI w'', N = EA u'; positive M stretches bottom fibres; phi = w'",
     "reactions": "per constraint name: R1 (along e1), R2 (along e2), Rm (couple, counter-clockwise)",
     "couple_at_hinge": "a couple on an internal hinge has 'side': 'left' | 'right' (which rod it acts on)",
-    "symbols": "F, q, m, l, EI, EA, phi0, delta; sqrt(2) allowed",
-    "imposed": "a constraint may carry 'imposed': {'u'|'w'|'phi': expr} — an imposed displacement/rotation (settlement); symbols phi0, delta"
+    "symbols": "F, q, m, l, EI, EA, phi, x, phi0, delta; sqrt(2) allowed",
+    "imposed": "a constraint may carry 'imposed': {'u'|'w'|'phi': expr} — an imposed displacement/rotation (settlement); symbols phi (angle) and x (displacement); phi0, delta also accepted"
   },
   "cases": [
     {
@@ -1624,6 +1624,172 @@
       "expected": {
         "status": "out_of_scope",
         "degree": 4
+      }
+    },
+    {
+      "id": "imposed-x-propped-cantilever",
+      "source": "classic result (symbolic imposed values)",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "fixed",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "roller",
+            "name": "B",
+            "at": "l",
+            "imposed": {
+              "w": "x"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 1,
+        "reactions": {
+          "A": {
+            "R2": "-3*EI*x/l**3",
+            "Rm": "-3*EI*x/l**2"
+          },
+          "B": {
+            "R2": "3*EI*x/l**3"
+          }
+        },
+        "values": {
+          "w(l)": "x",
+          "phi(l)": "3*x/(2*l)"
+        }
+      }
+    },
+    {
+      "id": "imposed-phi-fixed-fixed",
+      "source": "classic result (symbolic imposed values)",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "fixed",
+            "name": "A",
+            "at": "0",
+            "imposed": {
+              "phi": "phi"
+            }
+          },
+          {
+            "kind": "fixed",
+            "name": "B",
+            "at": "l"
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 3,
+        "reactions": {
+          "A": {
+            "R2": "6*EI*phi/l**2",
+            "Rm": "4*EI*phi/l"
+          },
+          "B": {
+            "R2": "-6*EI*phi/l**2",
+            "Rm": "2*EI*phi/l"
+          }
+        },
+        "values": {
+          "phi(0)": "phi"
+        }
+      }
+    },
+    {
+      "id": "imposed-x-fixed-fixed",
+      "source": "classic result (symbolic imposed values)",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "fixed",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "fixed",
+            "name": "B",
+            "at": "l",
+            "imposed": {
+              "w": "x"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 3,
+        "reactions": {
+          "A": {
+            "R2": "-12*EI*x/l**3",
+            "Rm": "-6*EI*x/l**2"
+          },
+          "B": {
+            "R2": "12*EI*x/l**3",
+            "Rm": "-6*EI*x/l**2"
+          }
+        },
+        "values": {
+          "w(l/2)": "x/2",
+          "phi(l)": "0"
+        }
+      }
+    },
+    {
+      "id": "imposed-axial-x-fixed-fixed",
+      "source": "classic result (symbolic imposed values)",
+      "beam": {
+        "from": "0",
+        "to": "l",
+        "items": [
+          {
+            "kind": "fixed",
+            "name": "A",
+            "at": "0"
+          },
+          {
+            "kind": "fixed",
+            "name": "B",
+            "at": "l",
+            "imposed": {
+              "u": "x"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "status": "ok",
+        "degree": 3,
+        "reactions": {
+          "A": {
+            "R1": "-EA*x/l"
+          },
+          "B": {
+            "R1": "EA*x/l"
+          }
+        },
+        "N": [
+          [
+            "0",
+            "l",
+            "EA*x/l"
+          ]
+        ],
+        "values": {
+          "u(l/2)": "x/2"
+        }
       }
     }
   ]

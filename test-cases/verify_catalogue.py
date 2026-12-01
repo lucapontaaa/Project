@@ -16,8 +16,8 @@ import sys
 
 import sympy as sp
 
-s, l, F, q, m, EI, EA, phi0, delta = sp.symbols("s l F q m EI EA phi0 delta", positive=True)
-NS = {"s": s, "l": l, "F": F, "q": q, "m": m, "EI": EI, "EA": EA, "phi0": phi0, "delta": delta, "sqrt": sp.sqrt}
+s, l, F, q, m, EI, EA, phi0, delta, phi, x = sp.symbols("s l F q m EI EA phi0 delta phi x", positive=True)
+NS = {"s": s, "l": l, "F": F, "q": q, "m": m, "EI": EI, "EA": EA, "phi0": phi0, "delta": delta, "phi": phi, "x": x, "sqrt": sp.sqrt}
 
 
 def E(txt):

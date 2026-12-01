@@ -51,7 +51,7 @@ _Avoid_: Redundancy degree, grado di iperstaticità
 ## Loads
 
 **Imposed displacement**:
-A prescribed non-zero displacement or rotation of a constraint of a hyperstatic beam (u, w or φ), e.g. w′(0) = φ at a fixed support.
+A prescribed non-zero displacement or rotation of a constraint of a hyperstatic beam (u, w or φ), always symbolic: φ (typed `phi`) for an angle, x for a displacement, e.g. w′(0) = φ at a fixed support.
 _Avoid_: Settlement, cedimento, distortion
 
 **Load**:

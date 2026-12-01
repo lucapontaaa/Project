@@ -3,10 +3,10 @@
 import { Rational } from './rational';
 
 /** Course symbols, in display order (numerator order; also the term-sorting order). */
-export const SYMBOLS = ['F', 'q', 'm', 'EI', 'EA', 'phi0', 'delta', 'l'] as const;
+export const SYMBOLS = ['F', 'q', 'm', 'EI', 'EA', 'phi0', 'delta', 'phi', 'x', 'l'] as const;
 export type Sym = (typeof SYMBOLS)[number];
 const NSYM = SYMBOLS.length;
-const SYM_LATEX: Record<Sym, string> = { F: 'F', q: 'q', m: 'm', EI: 'EI', EA: 'EA', phi0: '\\varphi_0', delta: '\\delta', l: 'l' };
+const SYM_LATEX: Record<Sym, string> = { F: 'F', q: 'q', m: 'm', EI: 'EI', EA: 'EA', phi0: '\\varphi_0', delta: '{\\delta}', phi: '{\\varphi}', x: 'x', l: 'l' };
 
 /** a + b√2 */
 class Root2 {

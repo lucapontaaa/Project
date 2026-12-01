@@ -7,8 +7,9 @@ export function plain(x: Scalar): string {
     .replace(/\\left\(|\\right\)/g, '')
     .replace(/\^\{(\d+)\}/g, (_, d: string) => d.split('').map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(c)]).join(''))
     .replace(/\\sqrt\{2\}/g, '√2')
-    .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2')
     .replace(/\\varphi_0/g, 'φ₀')
-    .replace(/\\delta/g, 'δ')
+    .replace(/\{\\varphi\}/g, 'φ')
+    .replace(/\{\\delta\}/g, 'δ')
+    .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2')
     .replace(/[{}\\]/g, '');
 }

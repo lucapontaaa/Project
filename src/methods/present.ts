@@ -1,6 +1,6 @@
 // Presentation helpers shared by the methods (LaTeX for loads, constraints, sums, piecewise functions).
 import { Scalar, type Piecewise } from '../algebra';
-import type { Beam } from '../beam';
+import type { Beam, Constraint } from '../beam';
 import { dirComponents } from '../mechanics';
 import type { Block } from './types';
 
@@ -65,3 +65,12 @@ export function loadsLatex(beam: Beam): string[] {
   });
 }
 
+
+/** The displacements and rotation prescribed at a constraint. */
+export function imposedLatex(c: Constraint): string {
+  const parts: string[] = [];
+  if (c.imposed?.u) parts.push(`u(${c.name}) = ${c.imposed.u.toLatex()}`);
+  if (c.imposed?.w) parts.push(`w(${c.name}) = ${c.imposed.w.toLatex()}`);
+  if (c.imposed?.phi) parts.push(`w'(${c.name}) = ${c.imposed.phi.toLatex()}`);
+  return `\\text{imposed: } ${parts.join(',\\ ')}`;
+}

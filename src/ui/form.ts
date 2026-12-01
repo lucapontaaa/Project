@@ -58,6 +58,31 @@ export function parseLength(src: string): Scalar | null {
   }
 }
 
+/**
+ * An imposed rotation or displacement typed with the symbols phi (angle) and x (displacement),
+ * e.g. "phi", "φ/2", "-x", "phi*l". Null when unreadable or of the wrong dimension.
+ */
+export function parseImposed(src: string, kind: 'angle' | 'displacement'): Scalar | null {
+  const t = src.trim()
+    .replace(/[φϕ]₀/g, 'phi0').replace(/[φϕ](?=[A-Za-z(])/g, 'phi*').replace(/[φϕ]/g, 'phi')
+    .replace(/δ(?=[A-Za-z(])/g, 'delta*').replace(/δ/g, 'delta')
+    .replace(/(\d|\))\s*(?=[A-Za-z(])/g, '$1*');
+  try {
+    const v = parseScalar(t);
+    if (v.isZero()) return v;
+    // dimensions: scaling every length (x, δ, l) by 2 must scale the value by 2 (displacement) or 1 (angle);
+    // loads and stiffnesses must not appear
+    const scale = kind === 'displacement' ? 2 : 1;
+    const base = v.evaluate({ l: 1.7, x: 1.3, delta: 1.1, phi: 0.7, phi0: 0.9 });
+    const scaled = v.evaluate({ l: 3.4, x: 2.6, delta: 2.2, phi: 0.7, phi0: 0.9 });
+    if (Math.abs(scaled - scale * base) > 1e-9 * Math.abs(base)) return null;
+    const stiff = v.evaluate({ l: 1.7, x: 1.3, delta: 1.1, phi: 0.7, phi0: 0.9, F: 2, q: 3, m: 5, EI: 7, EA: 11 });
+    return Math.abs(stiff - base) > 1e-9 * Math.abs(base) ? null : v;
+  } catch {
+    return null;
+  }
+}
+
 function parseNumber(src: string): Scalar | null {
   try {
     const x = parseScalar(src.trim());
@@ -97,7 +122,12 @@ export function formToBeam(form: Form): FormResult {
       for (const k of ['u', 'w', 'phi'] as const) {
         const v = r.imposed?.[k]?.trim();
         if (!v) continue;
-        try { imp[k] = parseScalar(v); } catch { err(`Imposed ${k} "${v}" is not a valid expression.`); bad = true; }
+        const value = parseImposed(v, k === 'phi' ? 'angle' : 'displacement');
+        if (value) imp[k] = value;
+        else {
+          err(k === 'phi' ? `Imposed φ "${v}" must be an angle, e.g. phi, -phi, phi/2.` : `Imposed ${k} "${v}" must be a displacement, e.g. x, -x, x/2.`);
+          bad = true;
+        }
       }
       if (bad) continue;
       if (Object.keys(imp).length) c.imposed = imp;

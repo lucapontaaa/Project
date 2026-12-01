@@ -1,7 +1,7 @@
 // The "Answers" block of the results page: what the professor's sheets ask for.
 import type { Scalar } from '../algebra';
 import { REACTIONS, type Beam } from '../beam';
-import { unknownLatex } from '../mechanics';
+import { loadSymbols, unknownLatex } from '../mechanics';
 import type { Results } from '../methods';
 import { positionalLetter } from './form';
 
@@ -39,14 +39,15 @@ export function answers(beam: Beam, r: Results): Answer[] {
   });
 
   r.points.forEach((x, i) => {
-    if (constraintAt(x)) return; // w is prescribed there
+    const c = constraintAt(x);
+    if (c && !c.imposed?.w) return; // w = 0 there
     out.push({ key: `w:${i}`, latex: `w_{${names[i]}} = w(${x.toLatex()}) = ${r.w.at(x, 'left').toLatex()}` });
   });
 
   if (r.axialNonZero)
     r.points.forEach((x, i) => {
       const c = constraintAt(x);
-      if (c && REACTIONS[c.kind].includes('R1')) return; // u is prescribed there
+      if (c && REACTIONS[c.kind].includes('R1') && !c.imposed?.u) return; // u = 0 there
       out.push({ key: `u:${i}`, latex: `u_{${names[i]}} = u(${x.toLatex()}) = ${r.u.at(x, 'left').toLatex()}` });
     });
 
@@ -61,8 +62,15 @@ export function answers(beam: Beam, r: Results): Answer[] {
     cands.push({ v: r.M.evaluate(row.s.evaluate()), tex: row.cells.M, at: row.cells.at ?? row.s.toLatex() });
   const min = cands.reduce((p, c) => (c.v < p.v - EPS ? c : p));
   const max = cands.reduce((p, c) => (c.v > p.v + EPS ? c : p));
-  if (max.v > EPS) out.push({ key: 'Mmax', latex: `M_{\\max} = ${max.tex}\\ (s = ${max.at})` });
-  if (min.v < -EPS) out.push({ key: 'Mmin', latex: `M_{\\min} = ${min.tex}\\ (s = ${min.at})` });
+  const independent = loadSymbols(beam).length > 1; // which value is largest then depends on their ratio
+  if (!independent && max.v > EPS) out.push({ key: 'Mmax', latex: `M_{\\max} = ${max.tex}\\ (s = ${max.at})` });
+  if (!independent && min.v < -EPS) out.push({ key: 'Mmin', latex: `M_{\\min} = ${min.tex}\\ (s = ${min.at})` });
+  if (independent)
+    r.points.forEach((x, i) => {
+      const s = x.toLatex(), L = r.M.at(x, 'left'), R = r.M.at(x, 'right');
+      if (L.equals(R)) { if (!L.isZero()) out.push({ key: `M:${i}`, latex: `M_{${names[i]}} = M(${s}) = ${L.toLatex()}` }); }
+      else out.push({ key: `M-:${i}`, latex: `M(${s}^-) = ${L.toLatex()}` }, { key: `M+:${i}`, latex: `M(${s}^+) = ${R.toLatex()}` });
+    });
   const split = r.notable.filter((n) => n.label === 'M extreme (depends on ratios)');
   split.forEach((n, i) =>
     out.push({
