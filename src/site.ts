@@ -1,1 +1,1 @@
-export const siteTitle = 'Beam Solver';
+export const siteTitle = 'SDC beam solver';
