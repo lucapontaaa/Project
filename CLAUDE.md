@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues live in GitHub Issues for lucapontaaa/Project, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues for lucapontaaa/SDC-beam-solver, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

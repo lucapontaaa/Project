@@ -4,7 +4,7 @@ import { siteTitle } from './site';
 
 describe('scaffold', () => {
   it('has a site title', () => {
-    expect(siteTitle).toBe('Beam Solver');
+    expect(siteTitle).toBe('SDC beam solver');
   });
 
   it('can read the test-case catalogue that later builds verify against', () => {

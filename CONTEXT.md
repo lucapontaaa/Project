@@ -1,4 +1,4 @@
-# Beam Solver
+# SDC beam solver
 
 A study tool for *Scienza delle costruzioni*: linear theory of a single straight beam, solved symbolically with the methods and conventions of the course.
 
